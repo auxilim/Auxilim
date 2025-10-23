@@ -1,0 +1,343 @@
+import configparser
+import json
+import os
+import re
+from typing import Optional, Dict
+
+
+class JsonRegistry:
+    def __init__(self):
+        self.element_registry_path = "node/data/element_registry.json"
+        self.prompt_path = "node/data/prompt.txt"
+        self.user_info_path = "node/data/user_info.json"
+        self.node_config_path = "node/data/node_config.json"
+        self.questions_path = "node/data/questions.json"
+        self.element_registry_data = self._load(self.element_registry_path)
+        self.prompt_data = self._load_prompts(self.prompt_path)
+        self.user_info_data = self._load(self.user_info_path)
+        self.node_config_data = self._load(self.node_config_path)
+        self.questions_data = self._load(self.questions_path)
+
+    def _load(self, path) -> dict:
+        if not os.path.exists(path):
+            return {}
+        with open(path, "r", encoding="utf-8") as f:
+            try:
+                return json.load(f)
+            except json.JSONDecodeError:
+                return {}
+
+    def _load_prompts(self, path: str) -> dict:
+        config = configparser.ConfigParser()
+        config.read(path, encoding="utf-8")
+        return {
+            section: "\n".join(
+                line.strip().removeprefix("text =").strip()
+                for line in config[section].values()
+            )
+            for section in config.sections()
+        }
+
+    def _save(self, path, data):
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+
+    def _ensure_file_exists(self, filepath, data) -> None:
+        """Create the file if missing, initialized with an empty dict."""
+        folder = os.path.dirname(filepath)
+        if folder and not os.path.exists(folder):
+            os.makedirs(folder, exist_ok=True)
+
+        if not os.path.exists(filepath):
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=4)
+
+    def get_element(self, job_board: str, workflow: str, step: str) -> dict:
+        return self.element_registry_data.get("elements_registry").get(job_board, {}).get(workflow, {}).get(step,{})
+
+    def get_element_registry(self, job_board: str, workflow: str, step: str) -> Optional[str]:
+        """Retrieve selectors for a specific job board workflow step"""
+        return self.element_registry_data.get("elements_registry").get(job_board, {}).get(workflow, {}).get(step, {}).get("element")
+
+    def get_type_registry(self, job_board: str, workflow: str, step: str) -> Optional[str]:
+        """Retrieve selectors for a specific job board workflow step"""
+        return self.element_registry_data.get("elements_registry").get(job_board, {}).get(workflow, {}).get(step, {}).get("type")
+
+    def get_workflow_registry(self, job_board: str, workflow: str) -> Optional[str]:
+        return self.element_registry_data.get("elements_registry").get(job_board, {}).get(workflow, {})
+
+    def set_element_registry(self, job_board: str, workflow: str, step: str, selectors: str):
+        """Set/update selectors for a specific job board workflow step"""
+        self.element_registry_data["elements_registry"][job_board][workflow][step]["element"] = selectors
+        self._save(self.element_registry_path, self.element_registry_data)
+
+    def set_element_registry_from_step(self, step: str, element: str):
+        stack = [self.element_registry_data.get("elements_registry", {})]
+
+        while stack:
+            current = stack.pop()
+            for key, value in current.items():
+                if key == step and isinstance(value, dict):
+                    value["element"] = element
+                    self._save(self.element_registry_path, self.element_registry_data)
+                    return
+                elif isinstance(value, dict):
+                    stack.append(value)
+
+        self.logger.warning(f"Élément '{step}' non trouvé dans le registre.")
+
+    def set_type_registry(self, job_board: str, workflow: str, step: str, selectors: str):
+        """Set/update selectors for a specific job board workflow step"""
+        self.element_registry_data["elements_registry"][job_board][workflow][step]["type"] = selectors
+        self._save(self.element_registry_path, self.element_registry_data)
+
+    def set_status_registry(self, step: str, status: str):
+        stack = [self.element_registry_data.get("elements_registry", {})]
+        while stack:
+            current = stack.pop()
+            for key, value in current.items():
+                if key == step and isinstance(value, dict):
+                    value["status"] = status
+                    self._save(self.element_registry_path, self.element_registry_data)
+                    return
+                elif isinstance(value, dict):
+                    stack.append(value)
+
+    def set_order_registry(self, step: str, order: str):
+        stack = [self.element_registry_data.get("elements_registry", {})]
+        while stack:
+            current = stack.pop()
+            for key, value in current.items():
+                if key == step and isinstance(value, dict):
+                    value["order"] = order
+                    self._save(self.element_registry_path, self.element_registry_data)
+                    return
+                elif isinstance(value, dict):
+                    stack.append(value)
+
+    def get_prompt(self, workflow: str) -> Optional[str]:
+        """Retrieve prompt text for a specific workflow"""
+        return self.prompt_data.get(workflow)
+
+    def get_user_info(self, key: str) -> Optional[str | dict]:
+        """Retrieve selectors for a specific job board workflow step"""
+        return self.user_info_data.get("user_info").get(key, {})
+
+    def get_global_user_info(self) -> dict:
+        return self.user_info_data.get("user_info")
+
+    def set_user_info(self, key: str, value: str | dict) -> None:
+        """Set/update selectors for a specific job board workflow step"""
+        self.user_info_data["user_info"][key] = value
+        self._save(self.user_info_path, self.user_info_data)
+
+    def get_user_info_job_board_identification(self, job_board: str, key: str) -> Optional[str]:
+        return self.user_info_data.get("elements_registry").get("job_board_identification", {}).get(job_board).get(key, {})
+
+    def set_user_info_job_board_identification(self, job_board: str, key: str, value: str):
+        self.user_info_data["job_board_identification"][job_board][key] = value
+        self._save(self.user_info_path, self.user_info_data)
+
+    def add_user_info_job_board_identification(self, job_board: str):
+        self.user_info_data["job_board_identification"].setdefault(job_board, {
+            "login": "",
+            "password": "",
+            "otp": "",
+            "resume_path": ""
+        })
+
+    def get_node_config(self, key: str) -> str:
+        """Retrieve selectors for a specific job board workflow step"""
+        return self.node_config_data.get("node_config").get(key)
+
+    def set_node_config(self, key: str, value: str):
+        """Set/update selectors for a specific job board workflow step"""
+        self.node_config_data["node_config"][key] = value
+        self._save(self.node_config_path, self.node_config_data)
+
+    def get_global_questions(self):
+        return self.questions_data.get("questions")
+
+    def add_question(self, text: str, qtype: str, answer_proposition: str, user_answer: str = "none"):
+        """Add a new question with an auto-incremented key (q_N). Returns the question key."""
+        questions: Dict[str, dict] = self.questions_data["questions"]
+
+        # Optionnel : éviter d'ajouter deux fois la même question texte
+        # Uncomment si tu veux empêcher les doublons :
+        for k, q in questions.items():
+            if q.get("text") == text:
+                return
+
+        # Trouver le prochain index libre en analysant les clés existantes q_<N>
+        max_index = -1
+        pattern = re.compile(r"^q_(\d+)$")
+        for key in questions.keys():
+            m = pattern.match(key)
+            if m:
+                idx = int(m.group(1))
+                if idx > max_index:
+                    max_index = idx
+
+        new_index = max_index + 1
+        new_key = f"q_{new_index}"
+
+        questions[new_key] = {
+            "text": text,
+            "type": qtype,
+            "answer_proposition": answer_proposition,
+            "user_answer": user_answer
+        }
+        self._save(self.questions_path, self.questions_data)
+
+    def get_unanswered_questions(self) -> list[dict]:
+        """Retourne une liste de dict des questions sans réponse"""
+        questions = self.get_global_questions()
+        if not questions:
+            return []
+
+        return [
+            q_data
+            for q_data in questions.values()
+            if q_data.get("user_answer") == "none"
+        ]
+
+    def set_user_answer(self, question_text: str, answer: str) -> bool:
+        """
+        Met à jour le champ user_answer d'une question identifiée par son texte.
+        Retourne True si une question a été modifiée, sinon False.
+        """
+        questions = self.get_global_questions()
+        if not questions:
+            return False
+
+        for q_id, q_data in questions.items():
+            if q_data.get("text") == question_text:
+                q_data["user_answer"] = answer
+                return True  # mise à jour effectuée
+
+        return False
+
+    def find_question_by_text(self, text: str) -> str:
+        """Find a question by its 'text'. Returns the question dict or {} if not found."""
+        questions = self.questions_data.get("questions", {})
+        for question in questions.values():
+            if question.get("text") == text:
+                return question.get("user_answer", "none")
+        return "none"
+
+    def init_user_info(self):
+        """Initialize file with default user info fields (only missing keys)."""
+        default_data = {
+            "user_info": {
+                "id": "0",
+                "name": "",
+                "lastname": "",
+                "mail": "",
+                "phone_number": "",
+                "city": "",
+                "country": "",
+                "last_log_upload": "",
+                "role": "user",
+                "associated_node_id": "",
+                "version": "",
+                "node_execution": "",
+                "scheduled_task": "no",
+                "job_board_identification": {},
+                "search_profile": {}
+            }
+        }
+        self._ensure_file_exists(self.user_info_path, default_data)
+        self.user_info_data = self._load(self.user_info_path)
+
+    def init_node_config(self):
+        """Initialize file with default node config fields (only missing keys)."""
+        default_data = {
+            "node_config": {
+                "id": 0,
+                "version": ""
+            }
+        }
+        self._ensure_file_exists(self.node_config_path, default_data)
+        self.node_config_data = self._load(self.node_config_path)
+
+    def init_question(self):
+        default_data = {
+            "questions": {
+            }
+        }
+        self._ensure_file_exists(self.node_config_path, default_data)
+        self.questions_data = self._load(self.questions_data)
+
+    def generate_new_profile_id(self, profiles):
+        """Retourne un nouvel ID numérique unique sous forme de chaîne."""
+        if not profiles:
+            return "1"
+        existing_ids = [int(p["id"]) for p in profiles if str(p.get("id", "")).isdigit()]
+        return str(max(existing_ids) + 1) if existing_ids else "1"
+
+    def add_search_profile(self, profile: dict):
+        """
+        Ajoute un nouveau profil de recherche avec un ID généré automatiquement.
+        """
+        user_info = self.user_info_data.get("user_info", {})
+        profiles = user_info.get("search_profiles", [])
+
+        # Générer un nouvel ID
+        new_id = self._generate_new_profile_id(profiles)
+        profile["id"] = new_id
+
+        profiles.append(profile)
+        user_info["search_profiles"] = profiles
+        self.user_info_data["user_info"] = user_info
+        self._save(self.user_info_path, self.user_info_data)
+
+    def update_search_profile(self, profile: dict):
+        """
+        Met à jour un profil existant selon son 'id'.
+        """
+        user_info = self.user_info_data.get("user_info", {})
+        profiles = user_info.get("search_profiles", [])
+
+        for i, existing in enumerate(profiles):
+            if existing.get("id") == profile["id"]:
+                profiles[i].update(profile)
+                break
+        else:
+            raise ValueError(f"Aucun profil trouvé avec l'id {profile['id']}.")
+
+        user_info["search_profiles"] = profiles
+        self.user_info_data["user_info"] = user_info
+        self._save(self.user_info_path, self.user_info_data)
+
+    def delete_search_profile(self, profile_id: str):
+        """
+        Supprime un profil de recherche selon son 'id'.
+        """
+        user_info = self.user_info_data.get("user_info", {})
+        profiles = user_info.get("search_profiles", [])
+
+        new_profiles = [p for p in profiles if p.get("id") != profile_id]
+
+        if len(new_profiles) == len(profiles):
+            raise ValueError(f"Aucun profil trouvé avec l'id {profile_id} à supprimer.")
+
+        user_info["search_profiles"] = new_profiles
+        self.user_info_data["user_info"] = user_info
+        self._save(self.user_info_path, self.user_info_data)
+
+    def format_browser_use_selectors(self, job_board: str, workflow: str, json_data: dict):
+        """
+        Extrait uniquement les sélecteurs CSS et les infos job (titre, entreprise, lieu, description)
+        depuis le bloc brut retourné par browser-use.
+        """
+        elements_only = {k: v["element"] for k, v in json_data.items()}
+        for step_name, selector in elements_only.items():
+            self.set_element_registry(job_board=job_board, workflow=workflow, step=step_name, selectors=selector)
+
+        elements_only = {k: v["type"] for k, v in json_data.items()}
+        for step_name, selector in elements_only.items():
+            self.set_type_registry(job_board=job_board, workflow=workflow, step=step_name, selectors=selector)
+
+        elements_only = {k: v["status"] for k, v in json_data.items()}
+        for step_name, selector in elements_only.items():
+            self.set_status_registry(step_name, "success")
