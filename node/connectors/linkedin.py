@@ -5,10 +5,9 @@ from browser_use.actor import Element
 from playwright.async_api import async_playwright, Locator
 from soupsieve.css_types import Selector
 
-from node.core.auxilim_api import update_server_job_offer
 from node.ia.ai_web_analyzer import AIWebAnalyzer
 from node.tools.json_registry import JsonRegistry
-from node.core.web_navigator import WebNavigator, PageQuestions
+from node.core.web_navigator import WebNavigator, PageQuestions, JoOfferList
 from node.ia.browser_use_wrapper import BrowserUseAgent
 from typing import Optional, Dict, Any, List
 import functools
@@ -24,14 +23,14 @@ def logged(func):
     return wrapper
 
 class LinkedinConnector:
-    site_url = "https://www.linkedin.com"
-    login_page = site_url + "/login/fr"
-    job_board = "linkedin"
+    base_url = "https://www.linkedin.com"
+    home_page = base_url + "/feed/"
+    login_page = base_url + "/login/fr"
     site = "linkedin"
     login_url = "https://www.linkedin.com/login/fr?fromSignIn=true&trk=guest_homepage-basic_nav-header-signin"
 
-    def __init__(self, json_registry, web_navigator, browser_use_agent, ai_web_analyzer, logger):
-        self.json_registry = json_registry
+    def __init__(self, web_navigator, browser_use_agent, ai_web_analyzer, logger):
+        self.json_registry = JsonRegistry()
         self.browser_use_agent = browser_use_agent
         self.ai_web_analyzer = ai_web_analyzer
         self.web_navigator = web_navigator
@@ -43,9 +42,9 @@ class LinkedinConnector:
     async def check_login(self) -> bool:
         # This method will check if the user is connected checking if the profile button is visible
         await self.web_navigator.start()
-        await self.web_navigator.go_to(self.site_url)
+        await self.web_navigator.go_to(self.home_page)
 
-        home_element = self.json_registry.get_element(self.job_board, "login", "check")
+        home_element = self.json_registry.get_element(self.site, "login", "check")
         element = await self.web_navigator.get_element(home_element)
         if element:
             self.logger.debug("The user is logged in")
@@ -55,27 +54,27 @@ class LinkedinConnector:
             return False
 
     async def fill_login_username_field(self):
-        login_element = self.json_registry.get_element(self.job_board, "login", "username_text_field")
+        login_element = self.json_registry.get_element(self.site, "login", "username_text_field")
         await self.web_navigator.fill_text(self.json_registry.get_user_info("job_board_identification")["linkedin"]["login"], element_registry=login_element)
 
     async def fill_login_password_field(self):
-        password_element = self.json_registry.get_element(self.job_board, "login", "password_text_field")
+        password_element = self.json_registry.get_element(self.site, "login", "password_text_field")
         await self.web_navigator.fill_text(self.json_registry.get_user_info("job_board_identification")["linkedin"]["password"], element_registry=password_element)
 
     async def validate_login_credentials(self):
-        button_element = self.json_registry.get_element(self.job_board, "login", "login_button")
+        button_element = self.json_registry.get_element(self.site, "login", "login_button")
         await self.web_navigator.click(button_element, "login_button")
 
     async def detect_otp_page(self) -> bool:
-        opt_detection_element = self.json_registry.get_element(self.job_board, "login", "opt_detection")
+        opt_detection_element = self.json_registry.get_element(self.site, "login", "opt_detection")
         return await self.web_navigator.is_visible(opt_detection_element)
 
     async def fill_otp_field(self):
-        otp_field = self.json_registry.get_element(self.job_board, "login", "otp_field")
+        otp_field = self.json_registry.get_element(self.site, "login", "otp_field")
         await self.web_navigator.fill_text(self.json_registry.get_user_info("email"), element_registry=otp_field)
 
     async def validate_otp_page(self):
-        otp_button_element = self.json_registry.get_element(self.job_board, "login", "otp_confirmation_button")
+        otp_button_element = self.json_registry.get_element(self.site, "login", "otp_confirmation_button")
         await self.web_navigator.click(otp_button_element)
 
     async def login(self):
@@ -93,30 +92,26 @@ class LinkedinConnector:
         else:
             self.logger.debug("Login to Linkedin failed")
 
-    @logged
     def get_search_url(self, job, place, radius, contrat) -> str:
         if contrat != 'all':
-            return (self.site_url
+            return (self.base_url
                     + "/jobs/search/?currentJobId=4182901021&distance={0}&f_AL=true&f_JT={1}&location={2}&keywords={3}&origin=JOB_SEARCH_PAGE_JOB_FILTER&refresh=true"
             ).format(radius, contrat, place, job)
         else:
-            return (self.site_url
+            return (self.base_url
                     + "/jobs/search/?currentJobId=4182901021&distance={0}&f_AL=true&location={1}&keywords={2}&origin=JOB_SEARCH_PAGE_JOB_FILTER&refresh=true"
             ).format(radius, place, job)
 
     def get_job_offer_url(self, job_id: str) -> str:
-        return self.site_url + "/jobs/view/{}".format(job_id)
-
-    async def extract_questions_content(self) -> list:
-        prompt = "Extract all form questions from the page, including the question text, type (text, radio, checkbox, select), and options if applicable."
-        return await self.web_navigator.page.extract_content(prompt=prompt, structured_output=PageQuestions)
+        return self.base_url + "/jobs/view/{}".format(job_id)
 
     async def detect_no_job_offer_found(self) -> bool:
         # This method will check if there is no job offer in the result or if there is an error in the way to access it
-        no_job_message_element = self.json_registry.get_element_registry(self.job_board, "search", "no_offer_found")
-        return await self.web_navigator.get_text(no_job_message_element) != ""
+        no_job_message_element = self.json_registry.get_element(self.site, "search", "no_offer_found")
+        return await self.web_navigator.get_text(element_registry=no_job_message_element) != ""
 
-    def extract_job_id(self, url: str) -> str | None | Any:
+    @staticmethod
+    def extract_job_id(url: str) -> str | None | Any:
         """
         Extrait l'ID de l'offre depuis une URL du type '/jobs/view/<job_id>/...'
         """
@@ -126,26 +121,29 @@ class LinkedinConnector:
         return None
 
     async def parse_jobs(self) -> Optional[list[Dict]]:
-        job_offers_element = self.json_registry.get_element_registry(self.job_board, "search", "job_offer_grid")
-        job_offers_list = await self.web_navigator.get_elements_html(job_offers_element)
+        job_offer_grid_element = self.json_registry.get_element(self.site, "search", "job_offer_grid")
+        job_offers_list = await self.web_navigator.get_elements(job_offer_grid_element)
         jobs = []
         for job_offer in job_offers_list:
-            jobs.append(await self.get_search_job_advert(job_offer))
+            job_data = await self.get_search_job_advert(job_offer)
+            if job_data.get("id") is not None:
+                jobs.append(job_data)
 
-        self.logger.debug("{} job offers has been found with the Auxilim search module.".format(len(jobs)))
+        self.logger.debug("{} job offers has been found with get_elements.".format(len(jobs)))
         if len(jobs) == 0:
             if await self.detect_no_job_offer_found():
-                self.logger.debug("No job offers were found in the user search for {}.".format(self.job_board))
+                self.logger.debug("No job offers were found in the user search for {}.".format(self.site))
             else:
-                self.json_registry.set_status_registry("job_offer_grid", "error")
+                # Trying to get the text with browser_use extract content me
+                return await self.web_navigator.extract_job_offer_list()
 
         return jobs
 
-    async def get_search_job_advert(self, job_offer: Locator) -> Dict:
+    async def get_search_job_advert(self, job_offer: Element) -> Dict:
         # This method will collect the information on the job offer on the result page
-        id_element = self.json_registry.get_element(self.job_board, "search", "job_offer_id")
-        title_element = self.json_registry.get_element(self.job_board, "search", "job_offer_title")
-        location_element = self.json_registry.get_element(self.job_board, "search", "job_offer_location")
+        id_element = self.json_registry.get_element(self.site, "search", "job_offer_id")
+        title_element = self.json_registry.get_element(self.site, "search", "job_offer_title")
+        location_element = self.json_registry.get_element(self.site, "search", "job_offer_location")
 
         job_offer_id = self.extract_job_id(await self.web_navigator.get_text(id_element, job_offer))
         job_offer_title = await self.web_navigator.get_text(title_element, job_offer)
@@ -159,41 +157,41 @@ class LinkedinConnector:
 
     async def fill_mail_field(self, mail):
         # Fill email field during apply process
-        mail_element = self.json_registry.get_element(self.job_board, "apply", "email_field")
+        mail_element = self.json_registry.get_element(self.site, "apply", "email_field")
         current_email_content = await self.web_navigator.get_text(mail_element)
         if current_email_content != mail:
             await self.web_navigator.fill_text(mail, element_registry=mail_element)
 
     async def fill_country_field(self, country):
         # Select country from dropdown during apply process
-        country_element = self.json_registry.get_element(self.job_board, "apply", "country_dropdown")
+        country_element = self.json_registry.get_element(self.site, "apply", "country_dropdown")
         await self.web_navigator.fill_select(country_element, country)
 
     async def fill_phone_number_field(self, phone_number):
         # Fill phone number field during apply process
-        phone_element = self.json_registry.get_element(self.job_board, "apply", "phone_input")
+        phone_element = self.json_registry.get_element(self.site, "apply", "phone_input")
         current_phone_number = await self.web_navigator.get_text(phone_element)
         if current_phone_number != phone_number:
             await self.web_navigator.fill_text(phone_number, element_registry=phone_element)
 
     async def click_next_button(self) -> bool:
         # Click confirm/next/send button depending on step
-        confirm_element = self.json_registry.get_element(self.job_board, "apply", "next_button")
+        confirm_element = self.json_registry.get_element(self.site, "apply", "next_button")
         return await self.web_navigator.click(confirm_element)
 
     async def click_send_apply(self) -> bool:
         # Click confirm/next/send button depending on step
-        confirm_element = self.json_registry.get_element(self.job_board, "apply", "send_apply_button")
+        confirm_element = self.json_registry.get_element(self.site, "apply", "send_apply_button")
         return await self.web_navigator.click(confirm_element)
 
     async def upload_resume(self, resume_path: str) :
         # Upload resume file if required
-        resume_input = self.json_registry.get_element(self.job_board, "apply", "resume_upload")
+        resume_input = self.json_registry.get_element(self.site, "apply", "resume_upload")
         await self.web_navigator.upload_file(resume_input, resume_path)
 
     async def collect_resume_proposition(self) -> list[Element]:
         # Collect displayed resume propositions (if multiple)
-        resume_list_element_registry = self.json_registry.get_element(self.job_board, "apply", "resume_list")
+        resume_list_element_registry = self.json_registry.get_element(self.site, "apply", "resume_list")
         return await self.web_navigator.get_elements(resume_list_element_registry)
 
     async def complete_resume_step(self) -> bool:
@@ -217,7 +215,7 @@ class LinkedinConnector:
 
     async def get_questions(self) -> list[Element]:
         # Retrieve all question containers in the apply form
-        question_element_registry = self.json_registry.get_element(self.job_board, "apply", "questions_list")
+        question_element_registry = self.json_registry.get_element(self.site, "apply", "questions_list")
         try:
             return await self.web_navigator.get_elements(question_element_registry)
         except Exception as e:
@@ -282,7 +280,7 @@ class LinkedinConnector:
 
     async def start_the_appliance_process(self) -> bool:
         # This method will check if the job offer can be applied in LinkedIn and start the process
-        button_element = self.json_registry.get_element(self.job_board, "info", "apply_button")
+        button_element = self.json_registry.get_element(self.site, "info", "apply_button")
 
         # Get the text of the button to check if this job offer can be applied on LinkedIn
         button_text = await self.web_navigator.get_text(button_element)
@@ -312,11 +310,11 @@ class LinkedinConnector:
     async def define_apply_step(self) -> str:
         # This method will determine the apply step and the format of the apply
         # Get the title of the step
-        title_element = self.json_registry.get_element(self.job_board, "apply", "step_title")
+        title_element = self.json_registry.get_element(self.site, "apply", "step_title")
         title = await self.web_navigator.get_text(element_registry=title_element)
 
         # If the button to send the appliance is directly available, this is a short format apply
-        next_button = self.json_registry.get_element(self.job_board, "apply", "next_button")
+        next_button = self.json_registry.get_element(self.site, "apply", "next_button")
         if title == "Coordonnées" and await self.web_navigator.get_text(element_registry=next_button) == "Envoyer la candidature":
             return "short_apply"
         else:
@@ -325,7 +323,7 @@ class LinkedinConnector:
     async def complete_apply_success_step(self) -> bool:
         # This method will complete the last step and send the appliance
         # Uncheck the follow company checkbox
-        follow_company_element = self.json_registry.get_element(self.job_board, "apply", "follow_company_checkbox")
+        follow_company_element = self.json_registry.get_element(self.site, "apply", "follow_company_checkbox")
         self.web_navigator.fill_checkbox(follow_company_element, True)
 
         return await self.click_next_button()
@@ -401,14 +399,14 @@ class LinkedinConnector:
             pass
 
     @logged
-    async def search(self, job, place, contrat, radius) -> Optional[Dict[str, Any]]:
+    async def search(self, title, location, contrat, radius) -> Optional[Dict[str, Any]]:
         # This method will search job offers according to the user search profile
-        await self.web_navigator.go_to(self.site_url)
+        await self.web_navigator.go_to(self.home_page)
 
         jobs = {}
         try:
             if contrat == "all":
-                await self.web_navigator.go_to(self.get_search_url(job, place, radius, contrat))
+                await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
             else:
                 if contrat == "alternance":
                     contrat = "I"
@@ -420,7 +418,7 @@ class LinkedinConnector:
                     contrat = "P"
                 elif contrat == "temporary":
                     contrat = "T"
-                await self.web_navigator.go_to(self.get_search_url(job, place, radius, contrat))
+                await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
 
             jobs = await self.parse_jobs()
 
@@ -438,12 +436,12 @@ class LinkedinConnector:
         try:
             await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
 
-            title_element = self.json_registry.get_element(self.job_board, "info", "job_offer_title")
-            location_element = self.json_registry.get_element(self.job_board, "info", "job_offer_location")
-            company_element = self.json_registry.get_element(self.job_board, "info", "job_offer_company")
-            salary_element = self.json_registry.get_element(self.job_board, "info", "job_offer_salary")
-            description_element = self.json_registry.get_element(self.job_board, "info", "job_offer_description")
-            contract_element = self.json_registry.get_element(self.job_board, "info","job_offer_contract")
+            title_element = self.json_registry.get_element(self.site, "info", "job_offer_title")
+            location_element = self.json_registry.get_element(self.site, "info", "job_offer_location")
+            company_element = self.json_registry.get_element(self.site, "info", "job_offer_company")
+            salary_element = self.json_registry.get_element(self.site, "info", "job_offer_salary")
+            description_element = self.json_registry.get_element(self.site, "info", "job_offer_description")
+            contract_element = self.json_registry.get_element(self.site, "info","job_offer_contract")
 
             job_offer_title = await self.web_navigator.get_text(element_registry=title_element)
             job_offer_location = await self.web_navigator.get_text(element_registry=location_element)

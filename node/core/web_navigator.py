@@ -1,23 +1,15 @@
 import asyncio
 import json
-import os
 import re
 import time
-from asyncio import timeout
-from typing import Optional, Any, Coroutine, List
 from browser_use import Browser
 from browser_use.actor import Element
-from browser_use.dom.serializer.serializer import DOMTreeSerializer
-from browser_use.llm.openai.chat import ChatOpenAI
 from bs4 import BeautifulSoup
-from langchain.schema import SystemMessage
+from pydantic import BaseModel
+from typing import List, Optional, Any
 
 from node.ia.ai_model_management import AiModelManagement
-from node.ia.ai_web_analyzer import AIWebAnalyzer
-from node.tools.tools import split_selector_attribute
 
-from pydantic import BaseModel
-from typing import List, Optional
 
 class Question(BaseModel):
     text: str
@@ -27,14 +19,22 @@ class Question(BaseModel):
 class PageQuestions(BaseModel):
     questions: List[Question]
 
+class JobOffer(BaseModel):
+    title: str
+    location: str
+    href: str
+
+class JoOfferList(BaseModel):
+    questions: List[Question]
+
 class WebNavigator:
     def __init__(self, user_data_dir, headless, logger, json_registry, ia_web_analyzer):
         """
-        :param user_data_dir: dossier pour stocker les données utilisateur
-        :param headless: mode sans affichage
-        :param logger: instance du logger
-        :param json_registry: registre JSON de l'application
-        :param llm: modèle LLM optionnel pour l'identification IA
+        :param user_data_dir: folder for cookies storage
+        :param headless: if true the browser will show up, else regular browser windows open
+        :param logger: instance of the logger
+        :param json_registry: class of the json data access
+        :param ia_web_analyzer: instance of the ia web analyzer, to analyze the html content
         """
         self.model_manager = AiModelManagement(provider="openai")
         self.llm_model = self.model_manager.get_chat_model()
@@ -51,39 +51,24 @@ class WebNavigator:
     # INITIALISATION
     # ---------------------------------------
     async def start(self):
+        # Start an instance of browser use browser
         self.browser = Browser(user_data_dir=self.user_data_dir, headless=self.headless)
         await self.browser.start()
         self.page = await self.browser.new_page()
         self.logger.info("Browser started and page created successfully.")
 
     # ---------------------------------------
-    # OUTILS
+    # TOOLS
     # ---------------------------------------
-    def handle_elements_error(self, element_registry: dict, error: str):
-        if "strict mode violation" in error:
-            pass
-        else:
-            print(error)
-            self.json_registry.set_status_registry(element_registry.get("key"), "error")
-            self.logger.error(f"The element '{element_registry.get("key")}' is not valid and will be set as error")
-
-    async def select_by_text(self, element: Element, text: str):
-        """
-        Sélectionne une option d'un élément <select> en fonction de son texte visible.
-
-        Args:
-            element: instance d'Element (browser_use, Playwright, etc.)
-            text (str): texte affiché de l'option à sélectionner.
-
-        Returns:
-            str: valeur ('value') de l'option sélectionnée ou '' si non trouvée.
-        """
-        # Récupère l'objectId du <select> pour CDP
+    @staticmethod
+    async def select_by_text(element: Element, text: str) -> str:
+        """Select an option from an select element by text"""
+        # Get the select object_id for the CDP
         object_id = await element._get_remote_object_id()
         if not object_id:
             raise RuntimeError("Impossible de récupérer le remote objectId du <select>")
 
-        # JavaScript : cherche l'option par texte visible, la sélectionne et déclenche l'événement change
+        # Use javascript to find and select the right element with visible text
         js_code = f"""
         function() {{
             const select = this;
@@ -120,20 +105,18 @@ class WebNavigator:
         value = result.get("result", {}).get("value", "")
         return value
 
-    async def _get_css_selector_from_element(self, element: Element) -> str | None:
-        """
-        Essaie de déduire un sélecteur CSS pour un élément browser_use.
-        """
+    async def get_css_selector_from_element(self, element: Element) -> str | None:
+        """Find a CSS selector from a browser_use Element"""
         try:
-            # S’assurer que le DOM est bien disponible
+            # Check if the DOM is available
             await element._client.send.DOM.getDocument(params={"depth": 0}, session_id=element._session_id)
 
-            # Récupère le nodeId
+            # Get the nodeId
             node_id = await element._get_node_id()
             if not node_id:
                 return None
 
-            # Décrit le nœud pour obtenir ses attributs
+            # Get the element attributes
             node_info = await element._client.send.DOM.describeNode(
                 params={"nodeId": node_id, "depth": 0},
                 session_id=element._session_id,
@@ -142,27 +125,28 @@ class WebNavigator:
             node_name = node.get("nodeName", "").lower()
             attrs = node.get("attributes", [])
 
-            # Transforme la liste plate ["id", "foo", "class", "bar"] en dict
+            # Convert the list to a dict
             attr_dict = {attrs[i]: attrs[i + 1] for i in range(0, len(attrs), 2)} if attrs else {}
 
-            # Génère un sélecteur simple et robuste
+            # Create css selector from attributes
             if "id" in attr_dict:
                 return f"{node_name}#{attr_dict['id']}"
             elif "class" in attr_dict:
-                # Filtrer les classes qui commencent par 'mt' suivi d'un chiffre
+                # Usually, a pahe that contains multiple elements (like questions) will be defined with class that end
+                # with mt1, mt2.. Those type of class will be changed for mt*
                 all_classes = attr_dict["class"].split()
 
-                # Détecte les classes dynamiques du type mt1, mt2, ...
+                # Dectect dynamic classes like mt1, mt2, ...
                 has_mt_class = any(c.startswith("mt") and c[2:].isdigit() for c in all_classes)
 
-                # Supprime les classes mt*
+                # Remove mt* classes
                 filtered_classes = [c for c in all_classes if not (c.startswith("mt") and c[2:].isdigit())]
 
                 selector = node_name
                 if filtered_classes:
                     selector += "." + ".".join(filtered_classes)
 
-                # Ajoute un sélecteur générique si une classe mt* a été détectée
+                # Add the generic class selectors [class*="mt"]
                 if has_mt_class:
                     selector += '[class*="mt"]'
 
@@ -175,11 +159,11 @@ class WebNavigator:
                 return node_name
 
         except Exception as e:
-            self.logger.warning(f"Impossible de générer un sélecteur CSS : {e}")
+            self.logger.warning(f"Unable to generate a css selector: {e}")
             return None
 
     async def wait_for_selector_js(self, selector: str, timeout: float = 5.0):
-        """Attend qu'un sélecteur soit présent dans le DOM (sans spammer les logs)."""
+        """Wait for a JavaScript selector to appear in the DOM"""
         script = """
             (selector, timeout) => new Promise((resolve, reject) => {
                 const t0 = performance.now();
@@ -195,29 +179,25 @@ class WebNavigator:
             });
         """
         try:
-            # Certains wrappers ne loguent pas si tu passes la fonction compilée via evaluate_handle
             await self.evaluate(script, selector, timeout)
         except Exception:
             pass
 
-    async def get_outer_html_from_element(self, element: Element) -> str:
-        """
-        Renvoie l'outerHTML de l'élément passé en paramètre.
-        :param element: instance de la classe Element (avec _client, _session_id, _backend_node_id, _get_node_id)
-        :return: str (le outerHTML ou '' en cas d'échec)
-        """
+    @staticmethod
+    async def get_outer_html_from_element(element: Element) -> str:
+        """Returns the outer html from a browser_use Element"""
         try:
             client = element._client
             session_id = element._session_id
             backend_node_id = getattr(element, "_backend_node_id", None)
 
-            # Étape 1 : s'assurer que le document est demandé (évite 'Document needs to be requested first')
+            # Make sure the document is loaded
             try:
                 await client.send.DOM.getDocument(session_id=session_id)
             except Exception:
                 pass
 
-            # Étape 2 : tentative via DOM.getOuterHTML (plus rapide)
+            # Get fast answer from DOM.getOuterHTML
             if backend_node_id is not None:
                 try:
                     result = await client.send.DOM.getOuterHTML(
@@ -230,7 +210,7 @@ class WebNavigator:
                 except Exception:
                     pass
 
-            # Étape 3 : fallback via Runtime.callFunctionOn (plus fiable)
+            # Get answer from Runtime.callFunctionOn (more reliable)
             try:
                 node_id = await element._get_node_id()
                 resolve = await client.send.DOM.resolveNode(
@@ -249,14 +229,13 @@ class WebNavigator:
                     )
                     return res.get('result', {}).get('value', '') or ''
             except Exception:
-                pass
+                return ''
 
-            return ''
         except Exception:
             return ''
 
     async def determine_element_from_list_with_ia(self, elements: list[Element], element_registry: dict) -> Element:
-        # This method will determine which element is the most probable from a list
+        """This method will determine which element is the most probable from a list"""
         html_content_element = [await self.get_outer_html_from_element(element) for element in elements]
         index = self.ia_web_analyzer.parse_element(str(html_content_element), element_registry.get("description"))
         self.logger.debug("According to the ia model, the right element is in index: " + str(index))
@@ -264,23 +243,24 @@ class WebNavigator:
         return elements[int(index)]
 
     async def get_child_element_css_selector(self, element: Element, tag_name: str) -> str:
+        """Get a web element from a tag element inside a browser_use Element"""
         html_element_global = await self.get_outer_html_from_element(element)
         soup = BeautifulSoup(html_element_global, "html.parser")
 
-        # Cherche un input
+        # Find the tag name
         html_element = soup.find(tag_name)
         if html_element is None:
+            self.logger.error(f"Unable to find element '{tag_name}' inside browser_use element")
             return ""
         tag = html_element.name or "*"
 
-        # 1️⃣ ID → le plus spécifique
+        # Get id if possible
         el_id = html_element.get("id")
         if el_id:
             return f"{tag}#{el_id}"
 
-        # 2️⃣ Classes
+        # Get the classes, without the dynamic ones (mt...)
         classes = html_element.get("class", [])
-        # Supprime les classes dynamiques (ex: mt1, mt23, randomhash123)
         filtered_classes = [
             c for c in classes
             if not re.match(r"mt\d+$", c) and len(c) < 30  # filtrage de classes volatiles ou trop longues
@@ -288,15 +268,15 @@ class WebNavigator:
         class_selector = ".".join(filtered_classes)
         selector = f"{tag}.{class_selector}" if class_selector else tag
 
-        # 3️⃣ Attributs utiles
+        # Useful attributes
         for attr in ["name", "data-testid", "data-test", "aria-label", "type", "placeholder"]:
             val = html_element.get(attr)
             if val:
                 safe_val = val.strip().replace('"', '\\"')
                 selector += f'[{attr}="{safe_val}"]'
-                break  # un seul attribut suffit souvent
+                break
 
-        # 4️⃣ Fallback pour les attributs "data-*" personnalisés
+        # Fallback for attributes "data-*"
         if not any(k in selector for k in ["[data-", "[aria-", "[name="]):
             for attr, val in html_element.attrs.items():
                 if attr.startswith("data-"):
@@ -304,15 +284,15 @@ class WebNavigator:
                     selector += f'[{attr}="{safe_val}"]'
                     break
 
-        # 5️⃣ Si aucune info unique, ajoute le texte ou placeholder
+        # If no unique information has been found, adding the text or placeholder
         text = html_element.get_text(strip=True)
         if not any(sym in selector for sym in ["#", ".", "["]) and text:
             selector += f':has-text("{text[:20]}")'
 
         return selector
 
-    async def separate_question_from_answer_field(self, element: Element, job_board: str, question_type: str):
-        # This method will take the element and separate the question to the answer field
+    async def separate_question_from_answer_field(self, element: Element, job_board: str, question_type: str) -> tuple[Any, Any]:
+        """This method will take the element and separate the question to the answer field"""
         if question_type == "text":
             text_question_element = self.json_registry.get_element(job_board, "apply", "text_question")
             text = text_question_element.get("element").get("text")
@@ -339,18 +319,19 @@ class WebNavigator:
             text_elements = await self.page.get_elements_by_css_selector(text_question_selector)
             answer_elements = await self.page.get_elements_by_css_selector(answer_field_question_selector)
             return text_elements[0], answer_elements[0]
+        else:
+            return {None, None}
 
-    async def get_question_type_from_element(self, element: Element) -> Optional[str]:
+    async def get_question_type_from_element(self, element: Element) -> str:
         try:
             """
-               Détermine le type de question d'un élément HTML.
-               html_element : str (HTML complet du container de la question)
-               Retourne : 'text', 'radio', 'checkbox', 'select' ou None si impossible
+               Get the question type from a browser_use element
+               The question can be: 'text', 'radio', 'checkbox', 'select' or 'unknown' if not found
                """
             html_element = await self.get_outer_html_from_element(element)
             soup = BeautifulSoup(html_element, "html.parser")
 
-            # Cherche un input
+            # Find a potential input
             input_tag = soup.find("input")
             if input_tag:
                 input_type = input_tag.get("type", "text").lower()
@@ -363,51 +344,37 @@ class WebNavigator:
                 else:
                     return input_type  # peut-être number, email, etc.
 
-            # Cherche un select
+            # Find a potential select
             if soup.find("select"):
                 return "select"
 
-            # Cherche un bouton (rare dans les questions)
+            # Find a potential button
             if soup.find("button"):
                 return "button"
 
             return "unknown"
         except Exception as e:
-            self.logger.warning(f"Impossible de récupérer le tag name : {e}")
-            return None
+            self.logger.warning(f"An error occurred on get_question_type_from_element: {e}")
+            return "unknown"
 
-    async def evaluate_on_element(self, element, page_function: str, *args):
-        """
-        Exécute une fonction JavaScript sur un élément DOM spécifique.
+    @staticmethod
+    async def evaluate_on_element(element, page_function: str, *args) -> str:
+        """Execute javascript on a browser_use element"""
 
-        Args:
-            element: L'élément (doit avoir un _client, un _session_id et un _get_node_id())
-            page_function (str): Fonction JS du type (el, ...) => {...}
-            *args: Arguments à passer à la fonction JS
-
-        Returns:
-            La valeur retournée par la fonction JS (convertie en Python)
-        """
-        # Vérifie la validité du code JS
-        if not (page_function.startswith('(') and '=>' in page_function):
-            raise ValueError(f"Invalid JS function format: {page_function[:60]}...")
-
-        # 1️⃣ Récupère le nodeId de l’élément
+        # Get the element node id
         node_id = await element._get_node_id()
 
-        # 2️⃣ Résout le nodeId → objectId (nécessaire pour exécuter du JS dessus)
+        # Resolve node id to get the object id, required to execute javascript
         resolve = await element._client.send.DOM.resolveNode(
             {"nodeId": node_id},
             session_id=element._session_id
         )
         object_id = resolve["object"].get("objectId")
         if not object_id:
-            raise RuntimeError("Impossible de résoudre le nodeId en objectId")
+            raise RuntimeError("Unable to resolve the node id to object id")
 
-        # 3️⃣ Prépare la fonction JS à exécuter
+        # Get ready and execute the script via DevTools
         js_function = f"function(...args) {{ return ({page_function})(this, ...args); }}"
-
-        # 4️⃣ Appelle la fonction via le protocole DevTools
         result = await element._client.send.Runtime.callFunctionOn(
             {
                 "functionDeclaration": js_function,
@@ -419,33 +386,27 @@ class WebNavigator:
             session_id=element._session_id
         )
 
-        # 5️⃣ Gestion des erreurs
+        # Manage javascript execution errors
         if "exceptionDetails" in result:
             err = result["exceptionDetails"]
             msg = err.get("text", "Erreur JavaScript inconnue")
             raise RuntimeError(f"Erreur JS: {msg}")
 
-        # 6️⃣ Retourne la valeur résultante
+        # Return the output
         value = result.get("result", {}).get("value")
         if isinstance(value, (dict, list)):
             return json.dumps(value)
         return value
 
     async def evaluate(self, page_function: str, *args) -> str:
-        """
-        Version silencieuse de self.page.evaluate().
-        Exécute du JavaScript sans afficher de logs dans la console.
-        """
+        """Execute javascript on a page (Reproduction of page.evalutate from browser_use but without print"""
 
-        # On réutilise la logique de construction d'expression
+        # Get session id
         session_id = await self.page._ensure_session()
 
-        # Copie du _fix_javascript_string (si disponible)
+        # Copy of _fix_javascript_string
         fix_js = getattr(self.page, "_fix_javascript_string", lambda x: x)
         page_function = fix_js(page_function)
-
-        if not (page_function.startswith('(') and '=>' in page_function):
-            raise ValueError(f"JavaScript code must start with (...args) => format. Got: {page_function[:50]}...")
 
         if args:
             import json
@@ -454,21 +415,21 @@ class WebNavigator:
         else:
             expression = f"({page_function})()"
 
-        # Exécute le code sans print
+        # Javascript code evaluation
         params = {
             "expression": expression,
             "returnByValue": True,
             "awaitPromise": True
         }
-
         result = await self.page._client.send.Runtime.evaluate(params, session_id=session_id)
 
+        # Manage js errors
         if 'exceptionDetails' in result:
             raise RuntimeError(f'JavaScript evaluation failed: {result["exceptionDetails"]}')
 
         value = result.get('result', {}).get('value')
 
-        # Même logique de conversion que dans evaluate()
+        # Format results
         if value is None:
             return ''
         elif isinstance(value, str):
@@ -481,9 +442,7 @@ class WebNavigator:
                 return str(value)
 
     async def wait_for_page_load(self, timeout: float = 5.0):
-        """
-        Attend que la page soit stable (aucune modification DOM pendant un certain temps).
-        """
+        """Wait for page to load"""
         start_time = time.time()
 
         while True:
@@ -494,7 +453,11 @@ class WebNavigator:
                 break
             await asyncio.sleep(0.2)
 
+    # ---------------------------------------
+    # BROWSER USE TOOLS
+    # ---------------------------------------
     async def get_answer_proposition_from_element(self, element: Element, element_type: str) -> str:
+        """Extract the answer proposition from a browser_use element for some question type"""
         if element_type == "button":
             return await self.evaluate_on_element(element, "(el) => Array.from(el.querySelectorAll('input')).map(i => i.value)")
         elif element_type == "select":
@@ -503,22 +466,25 @@ class WebNavigator:
             soup = BeautifulSoup(html_element, "html.parser")
             options = soup.find_all("option")
 
-            # Extrait le texte de chaque option, en ignorant "Sélectionnez une option"
+            # Extract options text, without some expressions "Sélectionnez une option"
+            banned_expressions = ["sélectionnez une option"]
             filtered_texts = []
             for opt in options:
                 text = opt.get_text().strip()  # supprime espaces avant/après seulement
-                if text.lower() != "sélectionnez une option":
+                if text.lower() not in banned_expressions :
                     filtered_texts.append(text)
 
-            # Assemble avec un point-virgule
-            return "; ".join(filtered_texts)
+            # Join results with semi colons
+            return ";".join(filtered_texts)
 
         else:
-            return ""
+            return "none"
 
     async def get_element(self, element_registry: dict) -> Element | None:
-        """Essaye de récupérer un élément via CSS, sinon via IA."""
+        """Try to find a browser_use element, first with css selector, then with ia"""
         try:
+            # The selectors are stored id element_registry.json and get_elements_by_css_selector does not require ia
+            # This solution will must be prioritized because it cost nothing
             await self.wait_for_selector_js(element_registry.get("element"))
             elements = await self.page.get_elements_by_css_selector(element_registry.get("element"))
             if len(elements) == 1:
@@ -527,15 +493,19 @@ class WebNavigator:
             elif len(elements) > 1:
                 # In this case, either the order is already present and will be used, or an IA will try to find it
                 if element_registry.get("order") != "0":
+                    self.logger.debug("Success to find the element {} by css_selector".format(element_registry.get("key")))
                     return elements[int(element_registry.get("order")) - 1]
                 else:
-                    return await self.determine_element_from_list_with_ia(elements, element_registry)
+                    element = await self.determine_element_from_list_with_ia(elements, element_registry)
+                    if element:
+                        return element
         except Exception as e:
             self.logger.debug("The selector {} is not available, trying to use the ia".format(element_registry.get("element")))
 
         try:
+            # The selectors will use get_element_by_prompt that require ia usage
             element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
-            selector = await self._get_css_selector_from_element(element)
+            selector = await self.get_css_selector_from_element(element)
             self.json_registry.set_element_registry_from_step(element_registry.get("key"), selector)
             self.logger.debug("A new selector has been created: {}".format(selector))
             return element
@@ -544,8 +514,10 @@ class WebNavigator:
             return None
 
     async def get_elements(self, element_registry: dict) -> List[Element] | None:
-        """Essaye de récupérer un élément via CSS, sinon via IA."""
+        """Find a list of browser_use elements, with css selector or with ia"""
         try:
+            # The selectors are stored id element_registry.json and get_elements_by_css_selector does not require ia
+            # This solution will must be prioritized because it cost nothing
             await self.wait_for_selector_js(element_registry.get("element"))
             elements = await self.page.get_elements_by_css_selector(element_registry.get("element"))
             if len(elements) > 0:
@@ -557,9 +529,10 @@ class WebNavigator:
             self.logger.debug("The selector {} is not available, trying to use the ia".format(element_registry.get("element")))
 
         try:
+            # The selectors will use get_elements_by_prompt that require ia usage
             element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
             if element:
-                selector = await self._get_css_selector_from_element(element)
+                selector = await self.get_css_selector_from_element(element)
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), selector)
                 self.logger.debug("A new selector has been created: {}".format(selector))
                 return await self.page.get_elements_by_css_selector(element_registry.get("element"))
@@ -570,22 +543,34 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(error))
             return []
 
+    async def extract_questions_content(self) -> list:
+        prompt = "Extract all form questions from the page, including the question text, type (text, radio, checkbox, select), and options if applicable."
+        return await self.page.extract_content(prompt=prompt, structured_output=PageQuestions, llm=self.llm_model)
+
+    async def extract_job_offer_list(self) -> list:
+        prompt = "Extract all form job offer container from the result page, including the title, the location and the url "
+        return await self.page.extract_content(prompt=prompt, structured_output=JoOfferList, llm=self.llm_model)
     # ---------------------------------------
     # NAVIGATION
     # ---------------------------------------
     async def go_to(self, url: str):
-        """Navigue vers une URL si ce n’est pas déjà la page actuelle."""
+        """Navigate to a url if not already on it"""
         if await self.page.get_url() != url:
             await self.page.goto(url)
             await self.wait_for_page_load(4000)
             self.logger.debug("Redirecting to the url {}".format(await self.page.get_url()))
             await asyncio.sleep(2)
 
+    async def close(self):
+        """Close the browser session"""
+        if self.browser:
+            await self.browser.stop()
+
     # ---------------------------------------
     # INTERACTIONS
     # ---------------------------------------
     async def click(self, element_registry: dict) -> bool:
-        """Clique sur un élément."""
+        """Click on a browser_use element"""
         try:
             browser_use_element = await self.get_element(element_registry)
             if browser_use_element:
@@ -601,23 +586,22 @@ class WebNavigator:
             return False
 
     async def get_text(self, element_registry: dict = None, element: Element = None) -> str:
-        """
-        Récupère le texte d’un élément, compatible Playwright et browser_use.
-        """
+        """Get the text of a browser_use element using javascript"""
         try:
-            # 1️⃣ Trouver le premier élément correspondant (via CSS ou IA)
+            # Find the element from element_registry
             if not element and element_registry:
                 element = await self.get_element(element_registry)
                 if not element:
                     self.logger.debug("Element {} not found.".format(element_registry.get("element")))
                     return ""
 
-            # 2️⃣ Récupère l'identifiant distant de l'élément
+            # Get the object id
             object_id = await element._get_remote_object_id()
             if not object_id:
                 raise Exception("Aucun objectId trouvé pour l’élément CDP")
 
-            # 3️⃣ Exécute du JS sur l’élément pour récupérer son texte
+            # Execute javascript on the element
+            # The text that are visually hidden will be removed
             result = await element._client.send.Runtime.callFunctionOn(
                 params={
                     "functionDeclaration": """
@@ -665,7 +649,7 @@ class WebNavigator:
             return ""
 
     async def fill_text(self, value: str, element_registry: dict = None, element: Element = None):
-        """Remplit un champ texte."""
+        """Fill a text field in a browser_use element"""
         try:
             if not element and element_registry:
                 element = await self.get_element(element_registry)
@@ -678,7 +662,7 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(e))
 
     async def fill_button(self, value: str, element_registry: dict = None, element: Element = None):
-        """Fill a number input, optionally scoped to a parent selector"""
+        """Fill a button in a browser_use element"""
         try:
             if not element and element_registry:
                 element = await self.get_element(element_registry)
@@ -691,7 +675,7 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(e))
 
     async def fill_checkbox(self, element_registry: dict, value: bool):
-        """Coche ou décoche une case."""
+        """Fill a checkbox in a browser_use element according to the params value"""
         try:
             element = await self.get_element(element_registry)
             if element:
@@ -704,7 +688,7 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(e))
 
     async def fill_number(self, element_registry: dict, value: int):
-        """Remplit un champ numérique."""
+        """Fill a numeric field in a browser_use element according"""
         try:
             elem = await self.get_element(element_registry)
             if elem:
@@ -713,7 +697,7 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(e))
 
     async def fill_date(self, element_registry: dict, date_str: str):
-        """Remplit un champ date."""
+        """Fill a date field in a browser_use element"""
         try:
             elem = await self.get_element(element_registry)
             if elem:
@@ -722,7 +706,7 @@ class WebNavigator:
             self.handle_elements_error(element_registry, str(e))
 
     async def fill_select(self, value: str, element_registry: dict = None, element: Element = None) -> bool:
-        """Sélectionne une option dans un <select> selon le texte visible."""
+        """Fill a select element in a browser_use element"""
         try:
             if not element and element_registry:
                 element = await self.get_element(element_registry)
@@ -738,19 +722,12 @@ class WebNavigator:
             self.logger.error("Error on fill_select")
             self.handle_elements_error(element_registry.get("element"), str(e))
 
-    async def upload_file(self, selector: str, file_path: str):
-        """Upload un fichier."""
+    async def upload_file(self, element_registry: dict, file_path: str):
+        """Upload a file to a browser_use element"""
         try:
-            elem = await self.get_element(selector, description="champ de fichier")
+            elem = await self.get_element(element_registry)
             if elem:
                 await elem.set_input_files(file_path)
         except Exception as e:
             self.handle_elements_error(selector, str(e))
 
-    # ---------------------------------------
-    # FERMETURE
-    # ---------------------------------------
-    async def close(self):
-        """Ferme le navigateur."""
-        if self.browser:
-            await self.browser.close()

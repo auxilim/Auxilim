@@ -1,29 +1,28 @@
-import json
 import os.path
-import threading
-import time
 import traceback
-from pathlib import Path
 from typing import Any
 
-from node.connectors.linkedin import LinkedinConnector
-from node.core.auxilim_api import *
+from node.core.auxilim_api import AuxilimApi
 from node.core.notification_center import show_indeed_otp_notifier, show_linkedin_otp_notifier
 from node.tools.job_offer_db import JobOfferDB
+from node.tools.json_registry import JsonRegistry
 
 
 class ApplyJobOffer:
-
-    def __init__(self, json_registry, web_navigator, ia_agent, linkedin_connector, logger, default_folder, auxilim_default_executable_name):
-        self.json_registry = json_registry
+    def __init__(self, web_navigator, linkedin_connector, logger):
+        """
+        Apply job offers from various job boards
+        :param web_navigator: class of the web navigator that access job boards
+        :param linkedin_connector: class of the LinkedIn connector
+        :param logger: instance of the logger
+        """
+        self.json_registry = JsonRegistry()
         self.web_navigator = web_navigator
-        self.ia_agent = ia_agent
         self.logger = logger
         self.linkedin_connector = linkedin_connector
-        self.default_folder = default_folder
-        self.auxilim_default_executable_name = auxilim_default_executable_name
         self.job_offer_db = JobOfferDB()
-        self.default_resume_folder = os.path.join(default_folder, 'resume')
+        self.auxilim_api = AuxilimApi(self.logger)
+        self.default_resume_folder = os.path.join(os.getcwd(), 'resume')
         self.stop_thread = None
 
     def resume_management(self):
@@ -36,7 +35,7 @@ class ApplyJobOffer:
         if self.json_registry.get_user_info("status") == "local":
             return self.job_offer_db.get_open_offers()
         else:
-            return get_search_offer_to_apply(node_id)
+            return self.auxilim_api.get_search_offer_to_apply(node_id)
 
     def define_job_board_identification_status(self, job_board_provider):
         # This function will check if the user has the right condition to start apply job offers
@@ -68,63 +67,49 @@ class ApplyJobOffer:
             self.logger.debug('The job board otp is required and this execution is not started by the client.')
             return "impossible"
 
-    def update_identification_status(self, user_info, job_board, identification_status):
-        if identification_status and self.json_registry.get_user_info_job_board_identification(job_board, "success") != "S":
-            self.logger.debug('The {} identification worked for the user: {}'.format(job_board, str(user_info['id'])))
-            self.json_registry.set_user_info_job_board_identification(job_board, "status", "S")
-
-        elif not identification_status and user_info[job_board + 'Identification'] == "S":
-            self.json_registry.set_user_info_job_board_identification(job_board, "status", "F")
-
-    def handle_apply_output(self, job_offer_apply_output, user_info, job_offer_appliance_instruction, job_board):
+    def handle_apply_output(self, appliance_process_output: str, job_offer: dict) -> bool:
         # This function will handle the output and update everything to need to be done
         # It need to know if the other job offer need to be applied
-        if "Impossible de postuler à l'offre" in job_offer_apply_output:
-            job_offer_appliance_instruction['jobOfferApplianceStatus'] = 'I'
-            self.update_job_offer_appliance_instruction(job_offer_appliance_instruction)
-            # Unable to know if the user is identified
-            return True
-        elif "Des réponses sont manquantes" in job_offer_apply_output:
-            job_offer_appliance_instruction['jobOfferApplianceStatus'] = 'W'
-            identification_success = True
+        self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
+        if "Impossible de postuler à l'offre" in appliance_process_output:
+            self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
+            self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
-        elif "Une erreur s'est produit lors de la réponse aux questions" in job_offer_apply_output:
-            job_offer_appliance_instruction['jobOfferApplianceStatus'] = 'E'
-            self.send_logs = True
-            identification_success = True
+        elif "Des réponses sont manquantes" in appliance_process_output:
+            self.job_offer_db.update_offer_status(job_offer.get('id'), 'W')
+            self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
-        elif "Succès du processus d'envoi de candidature" in job_offer_apply_output:
-            job_offer_appliance_instruction['jobOfferApplianceStatus'] = 'S'
-            identification_success = True
+        elif "Une erreur s'est produit lors de la réponse aux questions" in appliance_process_output:
+            self.job_offer_db.update_offer_status(job_offer.get('id'), 'E')
             keep_going = True
-        elif "L'utilisateur n'est pas identifié" in job_offer_apply_output:
-            if 'incorrect_credentials' in job_offer_apply_output:
+        elif "Succès du processus d'envoi de candidature" in appliance_process_output:
+            self.job_offer_db.update_offer_status(job_offer.get('id'), 'S')
+            self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
+            keep_going = True
+        elif "L'utilisateur n'est pas identifié" in appliance_process_output:
+            if 'incorrect_credentials' in appliance_process_output:
                 # The status of the job board identification will be set as error
-                self.json_registry.set_user_info_job_board_identification(job_board, "status", "F")
-            elif "captcha" in job_offer_apply_output:
+                self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), "status", "F")
+            elif "captcha" in appliance_process_output:
                 self.logger.debug('Success to send a captcha detection report to the server.')
-            elif "An otp verification has been detected" in job_offer_apply_output:
+            elif "An otp verification has been detected" in appliance_process_output:
                 # Send a notification to the user that it need to complete the otp on the Auxilim app
-                if job_board == 'indeed':
+                if job_offer.get('job_board') == 'indeed':
                     show_indeed_otp_notifier()
-                elif job_board == 'linkedin':
+                elif job_offer.get('job_board') == 'linkedin':
                     show_linkedin_otp_notifier()
-            identification_success = False
             keep_going = False
         else:
             self.logger.debug('An unexpected issue occurred. See the logs for more details')
-            job_offer_appliance_instruction['jobOfferApplianceStatus'] = 'E'
-            self.send_logs = True
-            identification_success = True
+            self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'E')
             keep_going = True
 
-        self.update_identification_status(user_info, job_board, identification_success)
         return keep_going
 
     def handle_job_offer_info(self, job_offer: dict, job_board: str):
         # This method will check if the offer is valid and register in database
         if self.json_registry.get_user_info("status") != "local":
-            update_server_job_offer(job_offer, job_board)
+            self.auxilim_api.update_server_job_offer(job_offer, job_board)
 
         self.job_offer_db.update_offer_title(job_offer.get("id"), job_offer.get("title"))
         self.job_offer_db.update_offer_location(job_offer.get("id"), job_offer.get("location"))
@@ -149,7 +134,7 @@ class ApplyJobOffer:
         else:
             return "The job board is not supported."
 
-    async def apply_job_offer_entry_point(self):
+    async def apply_job_offer_entry_point(self) -> str:
         # This function will ask the server job offers to apply, apply them using the woob modules and return the
         # results to the server. if there is non-technical issue in the process, the return "send_logs" will be true
 
@@ -176,16 +161,16 @@ class ApplyJobOffer:
                 self.handle_job_offer_info(job_offer_info, job_offer_appliance_instruction.get("job_board"))
 
                 # Start the appliance process, the information on the job offer will be collected
-                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction, search_profile, user_identification)
-                continue_loop = self.handle_apply_output(job_offer_apply_output, user_info,
-                                                         job_offer_appliance_instruction, job_offer_appliance_instruction['jobBoardProvider'])
+                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction.get("id"))
+                continue_loop = self.handle_apply_output(job_offer_apply_output, job_offer_appliance_instruction)
 
                 if not continue_loop:
                     break
 
             except Exception:
                 self.logger.error("An error happened during the appliance process: " + traceback.format_exc())
+                return "error"
 
-        # Synchronize again the storage with the server
         self.logger.debug('End of the appliance process.')
+        return "success"
 

@@ -12,6 +12,16 @@ stages:
   - test
   - secret-detection
 
+sast:
+    stage: test
+include:
+  - template: Security/SAST.gitlab-ci.yml
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+secret_detection:
+  stage: secret-detection
+
+
 .except-default: &except-default
   except:
     - tags
@@ -54,14 +64,3 @@ test:
         coverage_format: cobertura
         path: coverage.xml
 
-sast:
-  stage: test
-
-# --------------------
-# 🔒 Security jobs
-# --------------------
-include:
-  - template: Security/Secret-Detection.gitlab-ci.yml
-
-secret_detection:
-  stage: secret-detection

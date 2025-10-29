@@ -15,9 +15,9 @@ def manage_scheduled_task(json_registry, default_folder, auxilim_default_executa
             create_windows_scheduled_tasks_node_execution(
                 os.path.join(default_folder, auxilim_default_executable_name), default_folder, 60)
             logger.debug("Success to create the Windows scheduled task.")
-        elif json_registry.get_user_info("scheduled_task") and check_scheduled_task_node():
+        elif json_registry.get_user_info("scheduled_task").get("enabled") == "y" and check_scheduled_task_node():
             logger.debug("The scheduled task is up and running.")
-        elif json_registry.get_user_info("scheduled_task").get("enabled") == "n" and not check_scheduled_task_node():
+        elif json_registry.get_user_info("scheduled_task").get("enabled") == "n" and check_scheduled_task_node():
             delete_windows_scheduled_task()
             logger.debug("Success to remove the Windows scheduled task.")
         else:

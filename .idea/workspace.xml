@@ -4,174 +4,24 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bd8ec432-db24-495c-9e3b-a35461d16c03" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/.env.example" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.gitlab-ci.yml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/Auxilim.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/README.rst" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/assets/logo/icon_launcher.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/AuxilimNodeCert.pfx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/AuxilimNodeInstallerCert.pfx" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/VC_redist.x64.exe" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/auxilim_node_inno_setup.iss" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/build.run.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/build_and_deploy.run.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/deploy.run.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/bin/run_test.run.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/build_resolvers/sdk.sum" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/build_resolvers/sdk.sum.deps" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/.filecache" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/app.dill" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/dart_build.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/dart_build.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/dart_build_result.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/debug_bundle_windows-x64_assets.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/flutter_assets.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/gen_dart_plugin_registrant.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/gen_localizations.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/install_code_assets.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/install_code_assets.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/kernel_snapshot_program.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/kernel_snapshot_program.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/native_assets.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/outputs.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/unpack_windows.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/0e4b91ffee2866e4ebaeb4556f8157e9/windows_engine_sources.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/.filecache" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/aot_elf_release.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/app.dill" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/dart_build.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/dart_build.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/dart_build_result.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/flutter_assets.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/gen_dart_plugin_registrant.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/gen_localizations.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/install_code_assets.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/install_code_assets.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/kernel_snapshot_program.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/kernel_snapshot_program.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/native_assets.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/outputs.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/release_bundle_windows-x64_assets.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/unpack_windows.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/windows_aot_bundle.stamp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/5a0070faa68c8c7a761dded09c56dd26/windows_engine_sources.d" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/flutter_build/dart_plugin_registrant.dart" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/package_config.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/package_config_subset" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/package_graph.json" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.dart_tool/version" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.flutter-plugins-dependencies" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/.metadata" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/Certificats/keystore.jks" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/Certificats/ssh_auxilim.pub" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/Certificats/ssh_auxilim_private" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/Certificats/upload_certificate.pem" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/README.md" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/analysis_options.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/build.gradle" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/debug/AndroidManifest.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/AndroidManifest.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/drawable-v21/launch_background.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/drawable/launch_background.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/mipmap-hdpi/launcher_icon.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/mipmap-mdpi/launcher_icon.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/mipmap-xhdpi/launcher_icon.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/mipmap-xxhdpi/launcher_icon.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/mipmap-xxxhdpi/launcher_icon.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/values-night/styles.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/main/res/values/styles.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/app/src/profile/AndroidManifest.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/build.gradle" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/gradle.properties" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/gradle/wrapper/gradle-wrapper.properties" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/android/settings.gradle" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/ca/lets-encrypt-r3.pem" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/a-lexterieur.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/exclamation-mark.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/exclamation-solid.svg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/handshake.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/megaphone.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/poing-outil.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/point-exclamation-rouge.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/icons/poubelle.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/Brazuca_Planning.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/brocouille.jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/cover.jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/internal_server_error.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/no-question.jpeg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/page_blanche.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/images/surveillance.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/launcher/icon_background.jpg" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/launcher/icon_launcher.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/launcher/icons8-travail-48.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/launcher/icons8-travail-64.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/launcher/royal.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/login.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/assets/register.png" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/pubspec.lock" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/pubspec.yaml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/scripts/build_and_deploy_auxilim_client.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/scripts/build_auxilim_client.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/scripts/deploy_auxilim_client.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/test/widget_test.dart" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/test/widget_test.mocks.dart" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/CMakeLists.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/flutter/CMakeLists.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/flutter/generated_plugin_registrant.cc" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/flutter/generated_plugin_registrant.h" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/flutter/generated_plugins.cmake" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/CMakeLists.txt" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/Runner.rc" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/flutter_window.cpp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/flutter_window.h" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/main.cpp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/resource.h" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/resources/app_icon.ico" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/utils.cpp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/utils.h" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/win32_window.cpp" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/client/windows/runner/win32_window.h" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/README.rst" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/connectors/indeed.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/connectors/linkedin.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/apply_job_offer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/asynchronous_jobs.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/auxilim_api.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/errors.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/job_spy_search_offer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/notification_center.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/search_offer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/core/web_navigator.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/ia/ai_model_management.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/ia/ai_web_analyzer.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/ia/browser_use_wrapper.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/launcher.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/tools/__init__.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/tools/job_offer_db.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/tools/json_registry.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/node/tools/tools.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/poetry.lock" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/pyproject.toml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/build_and_deploy_auxilim_release.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/build_auxilim_node_release.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/build_diagram.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/deploy_auxilim_node_release.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/launcher.spec" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/pyflakes.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/run_test.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/run_tests.sh" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/test/job_test.py" afterDir="false" />
+    <list default="true" id="bd8ec432-db24-495c-9e3b-a35461d16c03" name="Changes" comment="First official commit. The project is not working yet">
+      <change afterPath="$PROJECT_DIR$/scripts/setup_ollama_mistral.ps1" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/scripts/setup_ollama_mistral.sh" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitlab-ci.yml" beforeDir="false" afterPath="$PROJECT_DIR$/.gitlab-ci.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/data/element_registry.json" beforeDir="false" afterPath="$PROJECT_DIR$/data/element_registry.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/connectors/linkedin.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/connectors/linkedin.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/apply_job_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/apply_job_offer.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/asynchronous_jobs.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/asynchronous_jobs.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/auxilim_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/auxilim_api.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/errors.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/errors.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/job_spy_search_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/job_spy_search_offer.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/search_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/search_offer.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/core/web_navigator.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/web_navigator.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/ia/ai_model_management.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/ia/ai_model_management.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/launcher.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/launcher.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/tools/job_offer_db.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/tools/job_offer_db.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/tools/json_registry.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/tools/json_registry.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -182,12 +32,29 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="Python Script" />
+        <option value="PowerShell File" />
       </list>
     </option>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitLabMergeRequestFiltersHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPENED&quot;,
+    &quot;assignee&quot;: {
+      &quot;type&quot;: &quot;org.jetbrains.plugins.gitlab.mergerequest.ui.filters.GitLabMergeRequestsFiltersValue.MergeRequestsMemberFilterValue.MergeRequestsAssigneeFilterValue&quot;,
+      &quot;username&quot;: &quot;mougetpaul&quot;,
+      &quot;fullname&quot;: &quot;Paul MOUGET&quot;
+    }
+  }
+}</component>
+  <component name="GitLabMergeRequestsSettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;first&quot;: &quot;https://gitlab.com/auxilim/auxilim.git&quot;,
+    &quot;second&quot;: &quot;54e76acc-3b6b-4983-8165-6b7d43013910&quot;
+  }
+}</component>
   <component name="ProjectColorInfo">{
   &quot;customColor&quot;: &quot;&quot;,
   &quot;associatedIndex&quot;: 8
@@ -200,11 +67,12 @@
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
     &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Python.launcher.executor&quot;: &quot;Run&quot;,
+    &quot;Python.launcher.executor&quot;: &quot;Debug&quot;,
     &quot;Python.launcher2.executor&quot;: &quot;Debug&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;SHELLCHECK.PATH&quot;: &quot;C:\\Users\\mouge\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe&quot;,
     &quot;git-widget-placeholder&quot;: &quot;master&quot;,
     &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
     &quot;last_opened_file_path&quot;: &quot;C:/Users/mouge/PycharmProjects/Auxilim&quot;,
@@ -232,7 +100,6 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="SDK_NAME" value="Python 3.13 (Auxilim)" />
       <option name="WORKING_DIRECTORY" value="C:\Users\mouge\PycharmProjects\Auxilim" />
       <option name="IS_MODULE_SDK" value="false" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
@@ -249,9 +116,9 @@
     <list>
       <item itemvalue="Python.launcher" />
       <item itemvalue="Shell Script.build" />
-      <item itemvalue="Shell Script.build_and_deploy" />
       <item itemvalue="Shell Script.deploy" />
       <item itemvalue="Shell Script.run_test" />
+      <item itemvalue="Shell Script.build_and_deploy" />
     </list>
   </component>
   <component name="SharedIndexes">
@@ -269,135 +136,168 @@
       <option name="presentableId" value="Default" />
       <updated>1757186409828</updated>
     </task>
+    <task id="LOCAL-00001" summary="First official commit. The project is not working yet">
+      <option name="closed" value="true" />
+      <created>1761253327814</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1761253327814</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="First official commit. The project is not working yet" />
+    <option name="LAST_COMMIT_MESSAGE" value="First official commit. The project is not working yet" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/search_offer.py</url>
-          <line>96</line>
-          <option name="timeStamp" value="46" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>136</line>
-          <option name="timeStamp" value="137" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>715</line>
+          <line>699</line>
           <option name="timeStamp" value="256" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>711</line>
+          <line>695</line>
           <option name="timeStamp" value="259" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>67</line>
-          <option name="timeStamp" value="264" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>384</line>
-          <option name="timeStamp" value="291" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>376</line>
+          <line>374</line>
           <option name="timeStamp" value="292" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>380</line>
+          <line>378</line>
           <option name="timeStamp" value="293" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>279</line>
+          <line>277</line>
           <option name="timeStamp" value="318" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>323</line>
+          <line>303</line>
           <option name="timeStamp" value="319" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>317</line>
+          <line>297</line>
           <option name="timeStamp" value="332" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>298</line>
+          <line>296</line>
           <option name="timeStamp" value="340" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>478</line>
+          <line>476</line>
           <option name="timeStamp" value="341" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>663</line>
+          <line>647</line>
           <option name="timeStamp" value="345" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>254</line>
+          <line>252</line>
           <option name="timeStamp" value="351" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>367</line>
+          <line>365</line>
           <option name="timeStamp" value="355" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>543</line>
-          <option name="timeStamp" value="376" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>373</line>
+          <line>371</line>
           <option name="timeStamp" value="384" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>698</line>
+          <line>682</line>
           <option name="timeStamp" value="389" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>564</line>
-          <option name="timeStamp" value="391" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>570</line>
-          <option name="timeStamp" value="392" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>201</line>
+          <line>199</line>
           <option name="timeStamp" value="393" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/apply_job_offer.py</url>
-          <line>178</line>
+          <line>163</line>
           <option name="timeStamp" value="400" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>467</line>
+          <line>465</line>
           <option name="timeStamp" value="402" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/apply_job_offer.py</url>
-          <line>135</line>
-          <option name="timeStamp" value="404" />
+          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
+          <line>14</line>
+          <option name="timeStamp" value="410" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
+          <line>18</line>
+          <option name="timeStamp" value="411" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
+          <line>20</line>
+          <option name="timeStamp" value="412" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/launcher.py</url>
+          <line>113</line>
+          <option name="timeStamp" value="422" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/launcher.py</url>
+          <line>200</line>
+          <option name="timeStamp" value="428" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/launcher.py</url>
+          <line>201</line>
+          <option name="timeStamp" value="430" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
+          <line>425</line>
+          <option name="timeStamp" value="436" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
+          <line>430</line>
+          <option name="timeStamp" value="437" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
+          <line>134</line>
+          <option name="timeStamp" value="447" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
+          <line>137</line>
+          <option name="timeStamp" value="449" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/search_offer.py</url>
+          <line>107</line>
+          <option name="timeStamp" value="455" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/search_offer.py</url>
+          <line>98</line>
+          <option name="timeStamp" value="456" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

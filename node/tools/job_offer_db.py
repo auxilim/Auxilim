@@ -3,7 +3,7 @@ from typing import Optional, Dict, Any, List
 
 class JobOfferDB:
     def __init__(self):
-        self.conn = sqlite3.connect("node/data/job_offers.db")
+        self.conn = sqlite3.connect("data/job_offers.db")
         self._create_table()
 
     def _create_table(self):

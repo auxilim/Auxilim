@@ -5,7 +5,7 @@
             "login": {
                 "check": {
                     "key": "check",
-                    "element": "button#ember17",
+                    "element": "button#ember16",
                     "status": "error",
                     "description": "Profile button",
                     "type": "locator",
@@ -63,9 +63,9 @@
             "search": {
                 "job_offer_grid": {
                     "key": "job_offer_grid",
-                    "element": "ul.EIHtfkFrQrIWJobXaszLVEhcbiKULnGTcklY > li",
+                    "element": "div.jobs-search-results-list__title-heading.truncate.jobs-search-results-list__text",
                     "status": "success",
-                    "description": "List of elements that contains each a job offer card",
+                    "description": "Find all job cards container in the job search results list, each containing a job title (a tag with aria-label or job name), the company name, and location information.",
                     "type": "locator",
                     "order": "0"
                 },
@@ -103,11 +103,11 @@
                 },
                 "no_offer_found": {
                     "key": "no_offer_found",
-                    "element": "div.jobs-search-no-results-banner, div[role='alert']",
+                    "element": null,
                     "status": "success",
                     "description": "Message that say the research returned no job offer found",
                     "type": "locator",
-                    "order": "0"
+                    "order": "2"
                 }
             },
             "info": {

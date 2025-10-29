@@ -7,11 +7,11 @@ from typing import Optional, Dict
 
 class JsonRegistry:
     def __init__(self):
-        self.element_registry_path = "node/data/element_registry.json"
-        self.prompt_path = "node/data/prompt.txt"
-        self.user_info_path = "node/data/user_info.json"
-        self.node_config_path = "node/data/node_config.json"
-        self.questions_path = "node/data/questions.json"
+        self.element_registry_path = "data/element_registry.json"
+        self.prompt_path = "data/prompt.txt"
+        self.user_info_path = "data/user_info.json"
+        self.node_config_path = "data/node_config.json"
+        self.questions_path = "data/questions.json"
         self.element_registry_data = self._load(self.element_registry_path)
         self.prompt_data = self._load_prompts(self.prompt_path)
         self.user_info_data = self._load(self.user_info_path)
@@ -84,7 +84,7 @@ class JsonRegistry:
                 elif isinstance(value, dict):
                     stack.append(value)
 
-        self.logger.warning(f"Élément '{step}' non trouvé dans le registre.")
+        raise ValueError(f"Element '{step}' not find in set_element_registry_from_step")
 
     def set_type_registry(self, job_board: str, workflow: str, step: str, selectors: str):
         """Set/update selectors for a specific job board workflow step"""
@@ -102,6 +102,7 @@ class JsonRegistry:
                     return
                 elif isinstance(value, dict):
                     stack.append(value)
+        raise ValueError(f"Element '{step}' not find in set_status_registry")
 
     def set_order_registry(self, step: str, order: str):
         stack = [self.element_registry_data.get("elements_registry", {})]
@@ -114,6 +115,7 @@ class JsonRegistry:
                     return
                 elif isinstance(value, dict):
                     stack.append(value)
+        raise ValueError(f"Element '{step}' not find in set_order_registry")
 
     def get_prompt(self, workflow: str) -> Optional[str]:
         """Retrieve prompt text for a specific workflow"""
@@ -126,7 +128,7 @@ class JsonRegistry:
     def get_global_user_info(self) -> dict:
         return self.user_info_data.get("user_info")
 
-    def set_user_info(self, key: str, value: str | dict) -> None:
+    def set_user_info(self, key: str, value: str | dict):
         """Set/update selectors for a specific job board workflow step"""
         self.user_info_data["user_info"][key] = value
         self._save(self.user_info_path, self.user_info_data)
@@ -275,54 +277,49 @@ class JsonRegistry:
         existing_ids = [int(p["id"]) for p in profiles if str(p.get("id", "")).isdigit()]
         return str(max(existing_ids) + 1) if existing_ids else "1"
 
-    def add_search_profile(self, profile: dict):
+    def add_search_profile(self, search_profile: dict):
         """
         Ajoute un nouveau profil de recherche avec un ID généré automatiquement.
         """
-        user_info = self.user_info_data.get("user_info", {})
-        profiles = user_info.get("search_profiles", [])
-
-        # Générer un nouvel ID
-        new_id = self._generate_new_profile_id(profiles)
-        profile["id"] = new_id
-
-        profiles.append(profile)
-        user_info["search_profiles"] = profiles
-        self.user_info_data["user_info"] = user_info
+        search_profiles = self.user_info_data.get("user_info").get("search_profile", {})
+        last_id = list(search_profiles.keys())[-1]
+        self.user_info_data["user_info"]["search_profile"][str(int(last_id)+1)] = search_profile
         self._save(self.user_info_path, self.user_info_data)
 
-    def update_search_profile(self, profile: dict):
+    def update_search_profile(self, profile_id: str, profile: dict):
         """
-        Met à jour un profil existant selon son 'id'.
+        Met à jour un profil de recherche existant selon son 'profile_id'.
         """
-        user_info = self.user_info_data.get("user_info", {})
-        profiles = user_info.get("search_profiles", [])
+        search_profiles = self.user_info_data.get("user_info").get("search_profile", {})
 
-        for i, existing in enumerate(profiles):
-            if existing.get("id") == profile["id"]:
-                profiles[i].update(profile)
-                break
+        # Vérifie que le profil existe bien
+        if profile_id not in search_profiles:
+            raise ValueError(f"No profile found for {str(profile_id)} in update_search_profile")
+
+        search_profiles[profile_id].update(profile)
+        self.user_info_data["search_profiles"] = search_profiles
+        self._save(self.user_info_path, self.user_info_data)
+
+    def get_search_profile(self, profile_id: str) -> dict:
+        search_profiles = self.user_info_data.get("user_info").get("search_profile", {})
+
+        # Vérifie que le profil existe bien
+        if profile_id not in search_profiles:
+            raise ValueError(f"No profile found for {str(profile_id)} in get_search_profile")
         else:
-            raise ValueError(f"Aucun profil trouvé avec l'id {profile['id']}.")
-
-        user_info["search_profiles"] = profiles
-        self.user_info_data["user_info"] = user_info
-        self._save(self.user_info_path, self.user_info_data)
+            return search_profiles[profile_id]
 
     def delete_search_profile(self, profile_id: str):
         """
         Supprime un profil de recherche selon son 'id'.
         """
-        user_info = self.user_info_data.get("user_info", {})
-        profiles = user_info.get("search_profiles", [])
+        search_profiles = self.user_info_data.get("user_info").get("search_profile", {})
+        new_profiles = [p for p in search_profiles if p.get("id") != profile_id]
 
-        new_profiles = [p for p in profiles if p.get("id") != profile_id]
+        if len(new_profiles) == len(search_profiles):
+            raise ValueError(f"No profile found for {str(profile_id)} in delete_search_profile")
 
-        if len(new_profiles) == len(profiles):
-            raise ValueError(f"Aucun profil trouvé avec l'id {profile_id} à supprimer.")
-
-        user_info["search_profiles"] = new_profiles
-        self.user_info_data["user_info"] = user_info
+        self.user_info_data["user_info"]["search_profiles"] = new_profiles
         self._save(self.user_info_path, self.user_info_data)
 
     def format_browser_use_selectors(self, job_board: str, workflow: str, json_data: dict):

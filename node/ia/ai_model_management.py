@@ -25,9 +25,20 @@ class AiModelManagement:
         if self.provider == "openai":
             # SDK officiel OpenAI
             return OpenAI(api_key=self.api_key)
-        elif self.provider == "langchain-openai":
+        elif self.provider == "auxilim":
             # Version LangChain
-            return ChatOpenAI(model=self.model_name, api_key=self.api_key)
+            return  ChatOpenAI(
+                model="mistral:7b-instruct-q4_K_M",
+                base_url="http://api.auxilim.fr:11434/v1",
+                api_key="ollama",  # Valeur arbitraire exigée par LangChain
+            )
+        elif self.provider == "local":
+            # Version LangChain
+            return  ChatOpenAI(
+                model="mistral:7b-instruct-q4_K_M",
+                base_url="http://localhost:11434/v1",
+                api_key="ollama",  # Valeur arbitraire exigée par LangChain
+            )
         else:
             raise ValueError(f"❌ Fournisseur non supporté : {self.provider}")
 

@@ -2,15 +2,14 @@ import json
 
 from jobspy import scrape_jobs
 
+
 class JobSpySearchOffer:
     # This class contain every module to handle the jobspy search
     # Project here: https://github.com/cullenwatson/JobSpy
 
-    def __init__(self, logger, json_registry, search_profile, default_resume_folder):
+    def __init__(self, logger, search_profile):
         self.logger = logger
-        self.json_registry = json_registry
         self.search_profile = search_profile
-        self.default_resume_folder = default_resume_folder
 
     def format(self, jobs):
         index = 0
@@ -29,9 +28,9 @@ class JobSpySearchOffer:
     def job_spy_search_offer(self, job_board):
         jobs = scrape_jobs(
             site_name=[job_board],
-            search_term=self.search_profile["searchProfileTitle"],
-            location=self.search_profile["searchProfileLocation"],
-            distance=int(json.loads(self.search_profile['advancedSearchJson'])['job_distance']),
+            search_term=self.search_profile.get('title'),
+            location=self.search_profile.get('location'),
+            distance=int(json.loads(self.search_profile.get('radius'))),
             is_remote=False,
             easy_apply=True,
             results_wanted=100,
