@@ -71,7 +71,7 @@ class ApplyJobOffer:
         # This function will handle the output and update everything to need to be done
         # It need to know if the other job offer need to be applied
         self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
-        if "Impossible de postuler à l'offre" in appliance_process_output:
+        if "invalid" in appliance_process_output:
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
@@ -122,15 +122,15 @@ class ApplyJobOffer:
 
     async def start_job_offer_info_process(self, job_offer_appliance_instruction: dict):
         # This method will start the appliance process for every job board
-        if job_offer_appliance_instruction['job_board'] == "linkedin":
-            return await self.linkedin_connector.get_info(job_offer_appliance_instruction["id"])
+        if job_offer_appliance_instruction.get('job_board') == "linkedin":
+            return await self.linkedin_connector.get_info(job_offer_appliance_instruction.get("id"))
         else:
             return "The job board is not supported."
 
     async def start_appliance_process(self, job_offer_appliance_instruction: dict):
         # This method will start the appliance process for every job board
-        if job_offer_appliance_instruction['jobBoardProvider'] == "linkedin":
-            return await self.linkedin_connector.apply(job_offer_appliance_instruction["jobOfferId"])
+        if job_offer_appliance_instruction.get("job_board") == "linkedin":
+            return await self.linkedin_connector.apply(job_offer_appliance_instruction.get("id"))
         else:
             return "The job board is not supported."
 
@@ -161,7 +161,7 @@ class ApplyJobOffer:
                 self.handle_job_offer_info(job_offer_info, job_offer_appliance_instruction.get("job_board"))
 
                 # Start the appliance process, the information on the job offer will be collected
-                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction.get("id"))
+                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction)
                 continue_loop = self.handle_apply_output(job_offer_apply_output, job_offer_appliance_instruction)
 
                 if not continue_loop:

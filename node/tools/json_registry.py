@@ -133,6 +133,20 @@ class JsonRegistry:
         self.user_info_data["user_info"][key] = value
         self._save(self.user_info_path, self.user_info_data)
 
+    def find_step_location(self, step_name: str) -> Optional[dict]:
+        """Retrieve workflow and job_board for a specific job board step"""
+        elements_registry = self.element_registry_data.get("elements_registry", {})
+
+        for job_board, workflows in elements_registry.items():
+            for workflow_name, steps in workflows.items():
+                if step_name in steps:
+                    return {
+                        "job_board": job_board,
+                        "workflow": workflow_name,
+                    }
+
+        return None
+
     def get_user_info_job_board_identification(self, job_board: str, key: str) -> Optional[str]:
         return self.user_info_data.get("elements_registry").get("job_board_identification", {}).get(job_board).get(key, {})
 

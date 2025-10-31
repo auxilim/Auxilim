@@ -7,8 +7,8 @@ from soupsieve.css_types import Selector
 
 from node.ia.ai_web_analyzer import AIWebAnalyzer
 from node.tools.json_registry import JsonRegistry
-from node.core.web_navigator import WebNavigator, PageQuestions, JoOfferList
-from node.ia.browser_use_wrapper import BrowserUseAgent
+from node.core.web_navigator import WebNavigator, PageQuestions, JobOfferList, JobOffer
+from node.ia.browser_use_wrapper import BrowserUseWrapper
 from typing import Optional, Dict, Any, List
 import functools
 from node.tools.tools import minify_html
@@ -125,7 +125,7 @@ class LinkedinConnector:
         job_offers_list = await self.web_navigator.get_elements(job_offer_grid_element)
         jobs = []
         for job_offer in job_offers_list:
-            job_data = await self.get_search_job_advert(job_offer)
+            job_data = await self.get_search_job_advert_from_element(job_offer)
             if job_data.get("id") is not None:
                 jobs.append(job_data)
 
@@ -135,11 +135,24 @@ class LinkedinConnector:
                 self.logger.debug("No job offers were found in the user search for {}.".format(self.site))
             else:
                 # Trying to get the text with browser_use extract content me
-                return await self.web_navigator.extract_job_offer_list()
+                job_offers_list = await self.web_navigator.extract_job_offer_list()
+                for job_offer in job_offers_list.job_offer:
+                    job_data = self.get_search_job_advert_from_extracted_content(job_offer)
+                    if job_data.get("id") is not None:
+                        jobs.append(job_data)
+                self.logger.debug("{} job offers has been found with extract_job_offer_list.".format(len(jobs)))
 
         return jobs
 
-    async def get_search_job_advert(self, job_offer: Element) -> Dict:
+    def get_search_job_advert_from_extracted_content(self, job_offer: JobOffer) -> Optional[Dict]:
+        # This method will extract the job offer from a content extract with ia
+        return {
+            "id": self.extract_job_id(job_offer.href),
+            "title": job_offer.title,
+            "location": job_offer.location,
+        }
+
+    async def get_search_job_advert_from_element(self, job_offer: Element) -> Dict:
         # This method will collect the information on the job offer on the result page
         id_element = self.json_registry.get_element(self.site, "search", "job_offer_id")
         title_element = self.json_registry.get_element(self.site, "search", "job_offer_title")
@@ -200,7 +213,7 @@ class LinkedinConnector:
         if len(resume_list) > 0:
             for resume in resume_list:
                 # Checking if the resume name is in the text
-                if os.path.basename(self.resume_path) in self.web_navigator.get_text(element=resume):
+                if os.path.basename(self.resume_path) in await self.web_navigator.get_text(element=resume):
                     await self.web_navigator.fill_button(element=resume)
                     self.logger.debug("Success to find and select the right resume")
                     return True
@@ -369,7 +382,7 @@ class LinkedinConnector:
                         return "Succès du processus d'envoi de candidature"
                 case _:
                     # This situations means the selector for define_apply_step is not right
-                    pass
+                    return "Un problème s'est produit dans define_apply_step. Step:" + step
 
     async def run_agent_ia_agent(self, job, place, radius, contrat, workflow):
         if workflow == "search":
@@ -434,6 +447,8 @@ class LinkedinConnector:
     async def get_info(self, job_offer_id: str) -> dict[str, Any]:
         # This method will go to page of the job offer and collect the important information
         try:
+            #await self.web_navigator.close()
+            await self.browser_use_agent.run_info_task(self.site, "https://www.linkedin.com/jobs/view/4319273790/", self.web_navigator.browser)
             await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
 
             title_element = self.json_registry.get_element(self.site, "info", "job_offer_title")

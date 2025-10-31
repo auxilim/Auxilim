@@ -103,7 +103,7 @@
                 },
                 "no_offer_found": {
                     "key": "no_offer_found",
-                    "element": null,
+                    "element": "div.artdeco-entity-lockup__subtitle > span",
                     "status": "success",
                     "description": "Message that say the research returned no job offer found",
                     "type": "locator",
@@ -113,23 +113,23 @@
             "info": {
                 "job_offer_title": {
                     "key": "job_offer_title",
-                    "element": "button#ember39",
+                    "element": "button#ember38",
                     "status": "error",
-                    "description": "Title of the job offer ",
+                    "description": "Find the job title of the page. Find the main job title — typically a heading (h1/h2/h3) or a large/bold text at the top of the job card. Ignore buttons, menus and links. Do not return any <button> element.",
                     "type": "locator",
                     "order": "0"
                 },
                 "job_offer_location": {
                     "key": "job_offer_location",
-                    "element": "button#ember39",
+                    "element": "none",
                     "status": "error",
-                    "description": "Location of the job offer ",
+                    "description": "Location of the job offer",
                     "type": "nth",
                     "order": "0"
                 },
                 "job_offer_company": {
                     "key": "job_offer_company",
-                    "element": "a.NFohBQDoTyEbgMiPRfldXcPqDEfhPtkIPLZFY",
+                    "element": "a#ember95",
                     "status": "error",
                     "description": "Company of the job offer ",
                     "type": "locator",
@@ -137,7 +137,7 @@
                 },
                 "job_offer_salary": {
                     "key": "job_offer_salary",
-                    "element": null,
+                    "element": "button.artdeco-button.artdeco-button--secondary.artdeco-button--muted",
                     "status": "error",
                     "description": "Salary of the job offer",
                     "type": "locator",
@@ -287,38 +287,6 @@
                     "element": "h3.t-16.t-bold",
                     "status": "success",
                     "description": "Checkbox that follow or not the company.",
-                    "type": "locator",
-                    "order": "0"
-                },
-                "question_type_text": {
-                    "key": "question_type_text",
-                    "element": "div.question-type-text@success",
-                    "status": "success",
-                    "description": "Element that show that the question is a text input",
-                    "type": "locator",
-                    "order": "0"
-                },
-                "question_type_button": {
-                    "key": "question_type_button",
-                    "element": "div.question-type-button@success",
-                    "status": "success",
-                    "description": "Element that show that the question is a button",
-                    "type": "locator",
-                    "order": "0"
-                },
-                "question_type_dropdown_list": {
-                    "key": "question_type_dropdown_list",
-                    "element": "div.question-type-dropdown-list@success",
-                    "status": "success",
-                    "description": "Element that show that the question is a dropdown list",
-                    "type": "locator",
-                    "order": "0"
-                },
-                "question_type_checkbox": {
-                    "key": "question_type_checkbox",
-                    "element": "div.question-type-checkbox@success",
-                    "status": "success",
-                    "description": "Element that show that the question is a checkbox",
                     "type": "locator",
                     "order": "0"
                 }

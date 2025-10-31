@@ -16,7 +16,7 @@ from node.connectors.linkedin import LinkedinConnector
 from node.core.apply_job_offer import ApplyJobOffer
 from node.core.web_navigator import WebNavigator
 from node.ia.ai_web_analyzer import AIWebAnalyzer
-from node.ia.browser_use_wrapper import BrowserUseAgent
+from node.ia.browser_use_wrapper import BrowserUseWrapper
 from node.tools.json_registry import JsonRegistry
 from node.tools.tools import define_current_format
 
@@ -196,7 +196,7 @@ class Launcher:
         # This function will run the routine for an auxilim user
         try:
             search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
-            await search_offer.search_offer_entry_point()
+            #await search_offer.search_offer_entry_point()
         except Exception:
             cls.logger.error(traceback.format_exc())
             cls.send_log = True
@@ -217,7 +217,7 @@ class Launcher:
 
             # Check/Creation of default Auxilim folder
             cls.default_folder = os.getcwd()
-            cls.browser_use_agent = BrowserUseAgent(cls.json_registry, cls.logger, cls.user_data_dir, cls.headless)
+            cls.browser_use_agent = BrowserUseWrapper(cls.json_registry, cls.logger, cls.user_data_dir, cls.headless)
             cls.ai_web_analyser = AIWebAnalyzer(cls.json_registry)
 
             if not os.path.isfile(cls.json_registry.user_info_path):
@@ -361,7 +361,7 @@ class Launcher:
             cls.post_execution_jobs()
             sys.exit(1)
 
-        cls.web_navigator = WebNavigator(cls.user_data_dir, cls.headless, cls.logger, cls.json_registry, cls.ai_web_analyser)
+        cls.web_navigator = WebNavigator(cls.user_data_dir, cls.headless, cls.logger, cls.ai_web_analyser)
         cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
 
         # Starting the search and the apply methods

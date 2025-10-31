@@ -1,13 +1,13 @@
 from playwright.async_api import async_playwright
 from node.tools.json_registry import JsonRegistry
-from ..ia.browser_use_wrapper import BrowserUseAgent
+from ..ia.browser_use_wrapper import BrowserUseWrapper
 
 class IndeedConnector:
     site = "https://www.indeed.com"
 
     def __init__(self, registry: JsonRegistry):
         self.registry = registry
-        self.ia_agent = BrowserUseAgent()
+        self.ia_agent = BrowserUseWrapper()
 
     async def search(self, query: str, limit: int = 5):
         async with async_playwright() as p:

@@ -23,16 +23,9 @@ class SearchOffer:
         self.job_offer_db = JobOfferDB()
         self.auxilim_api = AuxilimApi(self.logger)
 
-    @staticmethod
-    def check_job_offer_validity(job_offer):
+    def check_job_offer_validity(self, job_offer):
         # This function will do some checks to make sure the job offer is valid
-
-        # The woob search might be returning an error message
-        # This check is to avoid "Not available" indeed job offer links
-        if isinstance(job_offer, str):
-            return False
-
-        if " " not in str(job_offer['id']) or "None" not in str(job_offer['id']):
+        if self.job_offer_db.get_offer(job_offer.get("id")) is None:
             return True
         else:
             return False
@@ -94,14 +87,12 @@ class SearchOffer:
             if user_identification.get('linkedin').get('login') == "none" or user_identification.get('linkedin').get('password') == "none":
                 self.logger.debug("There is no linkedin credentials for this user, unable to search job offers")
             else:
-                jobspy_search_module = JobSpySearchOffer(self.logger, search_profile)
-                job_list = jobspy_search_module.job_spy_search_offer("linkedin")
                 linkedin_job_list = await self.linkedin_connector.search(
                                                 search_profile.get('title'),
                                                 search_profile.get('location'),
                                                 search_profile.get('contract'),
                                                 search_profile.get('radius'))
-                #self.job_list_synchronisation(linkedin_job_list, search_profile, "linkedin")
+                self.job_list_synchronisation(linkedin_job_list, search_profile, "linkedin")
 
                 # Job Spy will be used as backup way to search job offers
                 if len(linkedin_job_list) == 0:

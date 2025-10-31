@@ -31,9 +31,9 @@ class JobOfferDB:
         ) VALUES (?, ?, ?)
         """
         self.conn.execute(query, (
-            job_offer["id"],
-            job_offer["title"],
-            job_offer["location"]
+            job_offer.get("id"),
+            job_offer.get("title"),
+            job_offer.get("location"),
         ))
         self.conn.commit()
 

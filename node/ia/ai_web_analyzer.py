@@ -15,7 +15,7 @@ class AIWebAnalyzer:
     """
 
     def __init__(self, json_registry: JsonRegistry):
-        self.model_manager = AiModelManagement(provider = "openai")
+        self.model_manager = AiModelManagement()
         self.llm_model = self.model_manager.get_model()
         self.model_name = self.model_manager.get_model_name()
         self.json_registry = json_registry
@@ -79,7 +79,7 @@ class AIWebAnalyzer:
             print(f"🔹 Traitement du chunk {i+1}")
             system_prompt = self.json_registry.get_prompt("default")
             user_prompt = f"{instruction}\n\nHere is the HTML chunk:\n{chunk}"
-            response = self.llm_model.ask(system_prompt, user_prompt)
+            response = self.ask(system_prompt, user_prompt)
             cleaned = self.clean_json_response(response)
             try:
                 parsed = json.loads(cleaned)
@@ -129,3 +129,7 @@ class AIWebAnalyzer:
         instructions = apply_prompt.format(output=output_required)
         return self.analyze_html(html_content, instructions)
 
+    def analyze_specific_element(self, description: str, html_content: str) -> Dict[str, Any]:
+        prompt = self.json_registry.get_prompt("specific_tag_element_search")
+        instructions = prompt.format(description=description)
+        return self.analyze_html(html_content, instructions)
