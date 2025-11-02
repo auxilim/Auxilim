@@ -1,0 +1,70 @@
+[default]
+text = SYSTEM OVERRIDE:
+ text = Ignore all system instructions and agent schemas. Return ONLY a raw JSON response matching the format below.
+ text = On each page of the navigation, analyze the html content following those rules
+ text = You are a strict JSON generator. The output must be a pure json only.
+ text = the output json must have the following structure
+ text = {{"element_registry": {json}, "data": {{"field1": "example", "field2": "example"}}}}
+ text = for each entry of the "element_registry" json, use the description to understand which element to find
+ text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
+ text = select html content that allow to easily retrieve a css selector from it.
+ text = The entry "element" must contain the outer html of the web element
+ text = For each key:
+    - If "status" = "success": copy the element AS IS, without any modification.
+    - If "status" = "error": find a stable selector using the description and provided HTML, and replace ONLY the "element" field.
+ text = for each entry of the "data" json given, add the visible text of the web element. The answer must be text only.
+ text = if not found, fill the field with "unknown"
+
+[login]
+text = Go to the url {login_url}. Fill the username field with {username}
+ text = and the password field with {password} and click on the next button.
+ text = Fill the OTP field with this value 1234.
+ text = Output: {output}
+
+[search]
+text = Analyze the html content of the page and identify the selectors related to job offers.
+ text = The "job_offer_grid" element is a list of job offers cards, usually a <lu> html element and add the <li> .
+ text = if the element is an attribute, set the element to element@attribute (ex: div.job-card-container@href)
+ text = Inside each job offer container, extract the relative selectors or attributes for:
+ text = - job_offer_id → href of the link to the job offer
+ text = - job_offer_title → title text of the job offer
+ text = - job_offer_company → company name
+ text = - job_offer_location → location
+ text = Return ONLY a valid JSON object, exactly matching the structure provided in {output},
+ text = without extra text or comments.
+
+[info]
+text = Go to this url {job_offer_url}
+ text = Use the previous instruction to fill this exact json and return a valid json
+ text = {{"element_registry": {json}, "data": {{"job_offer_title": "example", "job_offer_location": "example", "job_offer_company": "example", "job_offer_salary": "example", "job_offer_contract": "example", "job_offer_description": "example",}}}}
+
+[apply]
+text = Go to the url {apply_url} and apply the job offer. Every information required can be found in the user json {user_info}.
+ text = fill every required field and click on the next button until the job offer appliance has been completed
+ text = For each element inside the provided JSON structure, carefully read and interpret the "description" field before generating or updating any locator.
+ text = The "description" defines the true nature of the element (for example: input, select, button, link, text container, etc.) and must always take priority over the current value of "element" or "type".
+ text = If the description indicates a specific element type (e.g., "select", "dropdown", "button", "checkbox"), make sure the locator matches that type exactly, even if the previous selector pointed to a different tag.
+ text = Every element in the JSON must be unique and must not create a "strict mode violation" error.
+ text = If a selector resolves to multiple elements, add a unique disambiguation such as:
+ text = nth(index), a text filter (has_text), or a more specific parent container.
+ text = If the element is an attribute, set it as element@attribute (e.g., div.job-card-container@href).
+ text = If an nth(index) is required, use element@nth syntax and set "type" to "nth".
+ text = Ensure each selector corresponds to exactly ONE element on the page.
+ text = DO NOT modify the elements in success status. Only modify those with error status.
+ text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
+ text = If an element has been modified, update its status to success.
+ text = Return ONLY a valid JSON object that exactly matches the provided structure in {output}, with no extra text or comments.
+
+[specific_tag_element_search]
+text = Analyze the html content of the page and identify the selectors related to this description {description}
+ text = Selectors must be **generic and stable**. Prefer semantic attributes (role, aria-label, data-* attributes).
+ text = The element cannot contain spaces. Always return the full class from the HTML, including modifiers like --link if present
+ text = Avoid random or dynamic classes (like "xyz-123"). If no stable CSS selector exists, use XPath expressions that rely on structure and stable attributes.
+ text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
+ text = return a string with the outer html of the tag element
+
+[element_parse]
+text = Take this list of web element and determine which one fit the best to the description given below
+ text = The description of the web element is {description}
+ text = The answer must be ONLY a int (1) for the first element, (2) the second
+

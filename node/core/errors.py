@@ -1,0 +1,69 @@
+import asyncio
+from functools import wraps
+from logging import Logger
+import aiohttp
+import asyncio
+import aiohttp
+import requests
+from requests.exceptions import ConnectionError as RequestsConnectionError
+from urllib3.exceptions import NewConnectionError, MaxRetryError
+from functools import wraps
+
+class AuxilimErrorManagement(Exception):
+    logger = None
+
+    @staticmethod
+    def set_logger(logger):
+        AuxilimErrorManagement.logger = logger
+
+    def safe_web_action(self, action_name):
+        def decorator(func):
+            @wraps(func)
+            async def wrapper(self, selector: str, *args, parent_selector: str = None, **kwargs):
+                try:
+                    return await func(self, selector, *args, parent_selector=parent_selector, **kwargs)
+                except Exception as e:
+                    self.logger.error("Unexpected error while safe_web_action: ", e)
+
+            return wrapper
+
+        return decorator
+
+    @staticmethod
+    def safe_api_action(action_name):
+        """
+        Décorateur pour sécuriser les appels à l'API.
+        Capture les erreurs réseau, de timeout ou de réponse invalide.
+        """
+
+        def decorator(func):
+            @wraps(func)
+            def wrapper(*args, **kwargs):
+                try:
+                    result = func(*args, **kwargs)
+
+                    # Si c’est une réponse HTTP (ex: dict avec status ou data)
+                    if isinstance(result, dict) and "status" in result:
+                        status = result["status"]
+                        if status >= 400:
+                            raise ValueError(
+                                f"Erreur API ({status}) pour '{action_name}' : {result.get('message', 'Inconnue')}")
+
+                    return result
+
+                except asyncio.TimeoutError:
+                    AuxilimErrorManagement.logger.error(f"Timeout lors de l'action '{action_name}'.")
+                except aiohttp.ClientConnectionError:
+                    AuxilimErrorManagement.logger.error(f"Impossible de se connecter à l'API pour '{action_name}'.")
+                except aiohttp.ClientResponseError as e:
+                    AuxilimErrorManagement.logger.error(f"Erreur HTTP {e.status} pendant '{action_name}': {e.message}")
+                except ValueError as e:
+                    AuxilimErrorManagement.logger.error(f"Réponse API invalide pour '{action_name}': {e}")
+                except (RequestsConnectionError, NewConnectionError, MaxRetryError) as e:
+                    AuxilimErrorManagement.logger.error(f"The auxilim api is not reachable for '{action_name}': {e}")
+                except Exception as e:
+                    AuxilimErrorManagement.logger.error(f"Erreur inattendue pendant '{action_name}': {type(e).__name__}: {e}")
+
+            return wrapper
+
+        return decorator

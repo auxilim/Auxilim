@@ -1,0 +1,117 @@
+import hashlib
+import os
+import sys
+
+from bs4 import BeautifulSoup
+from typing import Tuple, Optional
+
+def zipdir(path, ziph):
+    # ziph is zipfile handle
+    for root, dirs, files in os.walk(path):
+        for file in files:
+            ziph.write(os.path.join(root, file),
+                       os.path.relpath(os.path.join(root, file), os.path.join(path, '..')))
+
+
+def get_md5(path):
+    """Retourne le hash MD5 d'un fichier."""
+    try:
+        with open(path, "rb") as f:
+            md5 = hashlib.md5()
+            while chunk := f.read(4096):  # Lire le fichier par morceaux de 4KB
+                md5.update(chunk)
+        return md5.hexdigest()
+    except FileNotFoundError:
+        return "Erreur: Fichier introuvable"
+    except Exception as e:
+        return f"Erreur: {e}"
+
+
+def define_current_format() -> str:
+    """
+    Returns 'py' if the script is running as a .py file,
+    'exe' if running as a compiled executable,
+    otherwise returns the actual file extension.
+    """
+    # sys.argv[0] contains the path of the currently running executable or script
+    current_file = sys.argv[0]
+
+    # Fallback to __file__ if argv[0] is empty (very rare case)
+    if not current_file:
+        current_file = __file__
+
+    _, ext = os.path.splitext(current_file)
+
+    # Normalize the extension (ext includes the dot, e.g. ".py")
+    if ext.lower() == ".py":
+        return "py"
+    elif ext.lower() == ".exe":
+        return "exe"
+    else:
+        return "None"
+
+
+def minify_html(html: str, keep_attrs=("id", "class", "href", "src", "alt", "title", "aria-label", "data-*")) -> str:
+    """
+    Réduit la taille du HTML en supprimant les balises inutiles et les attributs non-essentiels.
+
+    :param html: contenu HTML brut
+    :param keep_attrs: tuple des attributs qu'on veut conserver
+    :return: HTML réduit en texte
+    """
+    soup = BeautifulSoup(html, "html.parser")
+
+    # Supprimer les balises inutiles
+    for tag in soup(["script", "style", "meta", "link", "noscript", "iframe", "svg"]):
+        tag.decompose()
+
+    # Nettoyer les attributs
+    for tag in soup.find_all(True):
+        allowed = {}
+        for attr, value in list(tag.attrs.items()):
+            if any(attr.startswith(k.rstrip("*")) for k in keep_attrs):
+                allowed[attr] = value
+        tag.attrs = allowed
+
+    # Supprimer les commentaires HTML
+    for comment in soup.find_all(string=lambda text: isinstance(text, (str,)) and text.strip().startswith("<!--")):
+        comment.extract()
+
+    # Réduire les espaces
+    cleaned_html = " ".join(soup.prettify().split())
+
+    return cleaned_html
+
+
+def split_selector_attribute(s: str) -> Tuple[str, Optional[str]]:
+    """
+    Sépare une chaîne de type 'selector@attribute' en (selector, attribute).
+    Si aucun '@' n'est présent, retourne (s, None).
+    """
+    if "@" in s:
+        selector, attribute = s.split("@", 1)  # on coupe seulement au premier '@'
+        return selector.strip(), attribute.strip()
+    return s.strip(), None
+
+"""@classmethod
+    si = subprocess.STARTUPINFO()
+            si.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+            os.chdir(cls.default_folder)
+            subprocess.Popen([os.path.join(cls.default_folder, 'scripts', 'update.bat')],
+                             cwd=cls.default_folder, startupinfo=si, stdin=None,
+                             stdout=None, stderr=None, close_fds=True, creationflags=subprocess.CREATE_NO_WINDOW)
+    def repo_management(cls):
+        repo = git.Repo(cls.default_folder)
+        repo.git.reset('--hard')  # blast any current changes
+        repo.heads.origin.checkout()  # ensure master is checked out
+        repo.remotes.origin.pull()  # pull in the changes from the remote
+
+        # Checking if the latest tag of the repo is different from the one in the config file
+        tags = sorted(repo.tags, key=lambda t: t.commit.committed_datetime)
+        latest_tag = tags[-1]
+        if latest_tag.name != cls.version:
+            url = "https://github.com/auxilim/node_server_release/releases/download/" + latest_tag.name + "/AuxilimNode.exe"
+            download_auxilim_node_update(url, os.path.join(cls.default_folder, 'newRelease.exe'))
+            cls.version = latest_tag.name
+            cls.config_file_edit()
+            cls.update_process_required = True"""

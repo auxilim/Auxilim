@@ -1,0 +1,45 @@
+[project]
+name = "auxilim_node"
+version = "1.16"
+description = "Le noeud Auxilim pour rechercher et postuler automatiquement à des offres"
+authors = [
+    {name = "pmouget",email = "mougetpaul@gmail.com"}
+]
+readme = "README.rst"
+repository = "https://gitlab.com/auxilim/auxilim_node"
+documentation = "https://wiki.auxilim.fr/index.php/Accueil"
+requires-python = ">=3.9,<3.14"
+dependencies = [
+    "woob (>=3.6,<4.0)",
+    "selenium (==4.32.0)",
+    "requests (==2.32.3) ; python_version >= '3.8' and python_version < '4.0'",
+    "urllib3 (==1.26.20)",
+    "gitpython (>=3.1.44,<4.0.0) ; python_version >= '3.7'",
+    "pyinstaller (>=6.8.0,<7.0.0)",
+    "ftfy (>=6.2.0,<7.0.0)",
+    "webdriver-manager (>=4.0.2,<5.0.0) ; python_version >= '3.7'",
+    "pywin32 (>=308,<309)",
+    "psutil (==6.1.0) ; python_version >= '3.8'",
+    "win10toast (>=0.9,<0.10)",
+    "pycurl (==7.45.6)",
+    "python-jobspy (>=1.1.78,<2.0.0) ; python_version >= '3.10' and python_version < '4.0'",
+    "greenlet (==3.1.1)"
+]
+
+[tool.poetry]
+package-mode = true
+packages = [
+    { include = "node" }
+]
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry.scripts]
+build_release = "scripts:build_auxilim_node_release"
+auxilim = "node.launcher:main"
+
+[virtualenvs]
+create = false
+in-project = true
