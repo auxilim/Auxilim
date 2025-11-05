@@ -1,17 +1,10 @@
 import os.path
 import re
-
 from browser_use.actor import Element
-from playwright.async_api import async_playwright, Locator
-from soupsieve.css_types import Selector
-
-from node.ia.ai_web_analyzer import AIWebAnalyzer
 from node.tools.json_registry import JsonRegistry
-from node.core.web_navigator import WebNavigator, PageQuestions, JobOfferList, JobOffer
-from node.ia.browser_use_wrapper import BrowserUseWrapper
-from typing import Optional, Dict, Any, List
+from node.core.web_navigator import WebNavigator, PageQuestions, JobOffer
+from typing import Optional, Dict, Any
 import functools
-from node.tools.tools import minify_html
 
 
 def logged(func):
@@ -22,12 +15,13 @@ def logged(func):
         return await func(self, *args, **kwargs)
     return wrapper
 
+
 class LinkedinConnector:
+    site = "linkedin"
     base_url = "https://www.linkedin.com"
     home_page = base_url + "/feed/"
     login_page = base_url + "/login/fr"
-    site = "linkedin"
-    login_url = "https://www.linkedin.com/login/fr?fromSignIn=true&trk=guest_homepage-basic_nav-header-signin"
+    login_url = base_url + "/fr?fromSignIn=true&trk=guest_homepage-basic_nav-header-signin"
 
     def __init__(self, web_navigator, browser_use_agent, ai_web_analyzer, logger):
         self.json_registry = JsonRegistry()
@@ -38,18 +32,25 @@ class LinkedinConnector:
         self.logger = logger
         self.browser = None
         self.apply_format = None
+        self.logged = False
+
+    async def set_up(self):
+        await self.web_navigator.start()
 
     async def check_login(self) -> bool:
         # This method will check if the user is connected checking if the profile button is visible
-        await self.web_navigator.start()
+        if not self.web_navigator.page:
+            await self.set_up()
         await self.web_navigator.go_to(self.home_page)
 
         home_element = self.json_registry.get_element(self.site, "login", "check")
         element = await self.web_navigator.get_element(home_element)
         if element:
+            self.logged = True
             self.logger.debug("The user is logged in")
             return True
         else:
+            self.logged = False
             self.logger.debug("The user is not logged in")
             return False
 
@@ -78,19 +79,22 @@ class LinkedinConnector:
         await self.web_navigator.click(otp_button_element)
 
     async def login(self):
-        await self.web_navigator.go_to(self.login_page)
-        await self.fill_login_username_field()
-        await self.fill_login_password_field()
-        await self.validate_login_credentials()
+        if not self.logged:
+            await self.web_navigator.go_to(self.login_page)
+            await self.fill_login_username_field()
+            await self.fill_login_password_field()
+            await self.validate_login_credentials()
 
-        if await self.detect_otp_page():
-            await self.fill_otp_field()
-            await self.validate_otp_page()
+            if await self.detect_otp_page():
+                await self.fill_otp_field()
+                await self.validate_otp_page()
 
-        if await self.check_login():
-            self.logger.debug("Login to Linkedin successful")
+            if await self.check_login():
+                self.logger.debug("Login to Linkedin successful.")
+            else:
+                self.logger.debug("Login to Linkedin failed.")
         else:
-            self.logger.debug("Login to Linkedin failed")
+            self.logger.debug("The user is already logged in.")
 
     def get_search_url(self, job, place, radius, contrat) -> str:
         if contrat != 'all':
@@ -155,17 +159,17 @@ class LinkedinConnector:
     async def get_search_job_advert_from_element(self, job_offer: Element) -> Dict:
         # This method will collect the information on the job offer on the result page
         id_element = self.json_registry.get_element(self.site, "search", "job_offer_id")
-        title_element = self.json_registry.get_element(self.site, "search", "job_offer_title")
-        location_element = self.json_registry.get_element(self.site, "search", "job_offer_location")
+        title_element = self.json_registry.get_element(self.site, "search", "search_title")
+        location_element = self.json_registry.get_element(self.site, "search", "search_location")
 
         job_offer_id = self.extract_job_id(await self.web_navigator.get_text(id_element, job_offer))
-        job_offer_title = await self.web_navigator.get_text(title_element, job_offer)
-        job_offer_location = await self.web_navigator.get_text(location_element, job_offer)
+        search_title = await self.web_navigator.get_text(title_element, job_offer)
+        search_location = await self.web_navigator.get_text(location_element, job_offer)
 
         return {
             "id": job_offer_id,
-            "title": job_offer_title,
-            "location": job_offer_location,
+            "title": search_title,
+            "location": search_location,
         }
 
     async def fill_mail_field(self, mail):
@@ -341,7 +345,70 @@ class LinkedinConnector:
 
         return await self.click_next_button()
 
-    async def apply_entry_point(self, job_offer_id: str) -> str:
+    @logged
+    async def search(self, title, location, contrat, radius) -> Optional[Dict[str, Any]]:
+        # This method will search job offers according to the user search profile
+        if not self.web_navigator.page:
+            await self.set_up()
+        await self.web_navigator.go_to(self.home_page)
+
+        if contrat == "all":
+            await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
+        else:
+            if contrat == "alternance":
+                contrat = "I"
+            elif contrat == "fulltime":
+                contrat = "F"
+            elif contrat == "contract":
+                contrat = "C"
+            elif contrat == "parttime":
+                contrat = "P"
+            elif contrat == "temporary":
+                contrat = "T"
+            await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
+
+        return await self.parse_jobs()
+
+    @logged
+    async def get_info(self, job_offer_id: str) -> dict[str, Any]:
+        # This method will go to page of the job offer and collect the important information
+        if not self.web_navigator.page:
+            await self.set_up()
+        await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
+
+        title_element = self.json_registry.get_element(self.site, "info", "job_offer_title")
+        location_element = self.json_registry.get_element(self.site, "info", "job_offer_location")
+        company_element = self.json_registry.get_element(self.site, "info", "job_offer_company")
+        salary_element = self.json_registry.get_element(self.site, "info", "job_offer_salary")
+        description_element = self.json_registry.get_element(self.site, "info", "job_offer_description")
+        contract_element = self.json_registry.get_element(self.site, "info","job_offer_contract")
+
+        job_offer_title = await self.web_navigator.get_text(element_registry=title_element)
+        job_offer_location = await self.web_navigator.get_text(element_registry=location_element)
+        job_offer_company = await self.web_navigator.get_text(element_registry=company_element)
+        #job_offer_salary = await self.web_navigator.get_text(element_registry=salary_element)
+        job_offer_description = await self.web_navigator.get_text(element_registry=description_element)
+        #job_offer_contract = await self.web_navigator.get_text(element_registry=contract_element)
+        job_offer_salary = None
+        job_offer_contract = None
+
+        return {
+            "id": job_offer_id or "unknown",
+            "title": job_offer_title or "unknown",
+            "location": job_offer_location or "unknown",
+            "company": job_offer_company or "unknown",
+            "salary": job_offer_salary or "unknown",
+            "description": job_offer_description or "unknown",
+            "contract": job_offer_contract or "unknown"
+        }
+
+    @logged
+    async def apply(self, job_offer_id: str) -> str:
+        # This method will apply and collect information on the job offer
+        if not self.web_navigator.page:
+            await self.set_up()
+        await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
+
         # This method will make every action to complete the appliance process
         if not await self.start_the_appliance_process():
             self.logger.error("The job offer cannot be started. His status will be updated.")
@@ -382,111 +449,4 @@ class LinkedinConnector:
                         return "Succès du processus d'envoi de candidature"
                 case _:
                     # This situations means the selector for define_apply_step is not right
-                    return "Un problème s'est produit dans define_apply_step. Step:" + step
-
-    async def run_agent_ia_agent(self, job, place, radius, contrat, workflow):
-        if workflow == "search":
-            result = await self.browser_use_agent.run_search_task(self.site, self.get_search_url(job, place, radius, contrat),
-                                                                  self.linkedin_login, self.linkedin_password)
-        elif workflow == "apply":
-            result = await self.browser_use_agent.run_apply_task(self.site)
-        else:
-            pass
-        self.json_registry.format_browser_use_selectors(self.site, workflow, result)
-
-    async def run_ia_html_analysis(self, workflow: str):
-        # This method will send the html content of the page and ask the ia to identify the locators
-        html_content = await self.web_navigator.get_html()
-        mini_content = minify_html(html_content)
-
-        if workflow == "search":
-            results = self.ai_web_analyzer.analyze_search_html(self.site, mini_content)
-            self.json_registry.format_browser_use_selectors(self.site, "search", results)
-        elif workflow == "apply":
-            results = self.ai_web_analyzer.analyze_apply_html(self.site, mini_content)
-            self.json_registry.format_browser_use_selectors(self.site, "apply", results)
-        elif workflow == "info":
-            results = self.ai_web_analyzer.analyze_info_html(self.site, mini_content)
-            self.json_registry.format_browser_use_selectors(self.site, "info", results)
-        else:
-            pass
-
-    @logged
-    async def search(self, title, location, contrat, radius) -> Optional[Dict[str, Any]]:
-        # This method will search job offers according to the user search profile
-        await self.web_navigator.go_to(self.home_page)
-
-        jobs = {}
-        try:
-            if contrat == "all":
-                await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
-            else:
-                if contrat == "alternance":
-                    contrat = "I"
-                elif contrat == "fulltime":
-                    contrat = "F"
-                elif contrat == "contract":
-                    contrat = "C"
-                elif contrat == "parttime":
-                    contrat = "P"
-                elif contrat == "temporary":
-                    contrat = "T"
-                await self.web_navigator.go_to(self.get_search_url(title, location, radius, contrat))
-
-            jobs = await self.parse_jobs()
-
-        except Exception as e:
-            self.logger.error("An error occurred while searching the job offer: {}".format(e))
-            await self.run_ia_html_analysis("search")
-
-        finally:
-            await self.web_navigator.close()
-            return jobs
-
-    @logged
-    async def get_info(self, job_offer_id: str) -> dict[str, Any]:
-        # This method will go to page of the job offer and collect the important information
-        try:
-            #await self.web_navigator.close()
-            await self.browser_use_agent.run_info_task(self.site, "https://www.linkedin.com/jobs/view/4319273790/", self.web_navigator.browser)
-            await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
-
-            title_element = self.json_registry.get_element(self.site, "info", "job_offer_title")
-            location_element = self.json_registry.get_element(self.site, "info", "job_offer_location")
-            company_element = self.json_registry.get_element(self.site, "info", "job_offer_company")
-            salary_element = self.json_registry.get_element(self.site, "info", "job_offer_salary")
-            description_element = self.json_registry.get_element(self.site, "info", "job_offer_description")
-            contract_element = self.json_registry.get_element(self.site, "info","job_offer_contract")
-
-            job_offer_title = await self.web_navigator.get_text(element_registry=title_element)
-            job_offer_location = await self.web_navigator.get_text(element_registry=location_element)
-            job_offer_company = await self.web_navigator.get_text(element_registry=company_element)
-            job_offer_salary = await self.web_navigator.get_text(element_registry=salary_element)
-            job_offer_description = await self.web_navigator.get_text(element_registry=description_element)
-            job_offer_contract = await self.web_navigator.get_text(element_registry=contract_element)
-
-            return {
-                "id": job_offer_id or "unknown",
-                "title": job_offer_title or "unknown",
-                "location": job_offer_location or "unknown",
-                "company": job_offer_company or "unknown",
-                "salary": job_offer_salary or "unknown",
-                "description": job_offer_description or "unknown",
-                "contract": job_offer_contract or "unknown"
-            }
-
-        except Exception as e:
-            self.logger.error("Error while apply job : {}".format(e))
-            #await self.run_ia_html_analysis("info")
-            return "technical_error"
-
-    @logged
-    async def apply(self, job_offer_id: str) -> str:
-        # This method will apply and collect information on the job offer
-        try:
-            await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
-            return await self.apply_entry_point(job_offer_id)
-        except Exception as e:
-            self.logger.error("Error while apply job : {}".format(e))
-            #await self.run_ia_html_analysis("apply")
-            return "technical_error"
+                    return "Un problème s'est produite dans define_apply_step. Step:" + step

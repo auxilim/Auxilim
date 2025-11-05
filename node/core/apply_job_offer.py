@@ -118,7 +118,7 @@ class ApplyJobOffer:
         self.job_offer_db.update_offer_job_board(job_offer.get("id"), job_board)
         self.job_offer_db.update_offer_contract(job_offer.get("id"), job_offer.get("contract"))
         self.job_offer_db.update_offer_status(job_offer.get("id"), "O")
-        self.logger.debug("Successfully updated job offer information")
+        self.logger.debug("Successfully updated job offer information.")
 
     async def start_job_offer_info_process(self, job_offer_appliance_instruction: dict):
         # This method will start the appliance process for every job board
@@ -144,8 +144,7 @@ class ApplyJobOffer:
             self.logger.debug("There is no job offer appliance instruction in the list.")
             return "success"
         else:
-            self.logger.debug(
-                'This is the size of the job offer appliance list: ' + str(len(job_offer_appliance_instruction_list)))
+            self.logger.debug('This is the size of the job offer appliance list: ' + str(len(job_offer_appliance_instruction_list)))
 
         # Retrieve the informing required to apply the job offer
         # The list of job_offer_appliance_instruction will be concatenated

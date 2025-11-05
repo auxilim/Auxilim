@@ -9,21 +9,31 @@ from requests.exceptions import ConnectionError as RequestsConnectionError
 from urllib3.exceptions import NewConnectionError, MaxRetryError
 from functools import wraps
 
+
+
+
+
 class AuxilimErrorManagement(Exception):
     logger = None
+    auxilim_api = None
 
     @staticmethod
     def set_logger(logger):
         AuxilimErrorManagement.logger = logger
 
-    def safe_web_action(self, action_name):
+    @staticmethod
+    def set_auxilim_api(auxilim_api):
+        AuxilimErrorManagement.auxilim_api = auxilim_api
+
+    @staticmethod
+    def safe_web_action(action_name):
         def decorator(func):
             @wraps(func)
-            async def wrapper(self, selector: str, *args, parent_selector: str = None, **kwargs):
+            async def wrapper(self, *args,  **kwargs):
                 try:
-                    return await func(self, selector, *args, parent_selector=parent_selector, **kwargs)
+                    return await func(self, *args, **kwargs)
                 except Exception as e:
-                    self.logger.error("Unexpected error while safe_web_action: ", e)
+                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e)
 
             return wrapper
 
@@ -67,3 +77,39 @@ class AuxilimErrorManagement(Exception):
             return wrapper
 
         return decorator
+
+
+class ElementNotFoundError(AuxilimErrorManagement):
+    """
+    Erreur spécifique levée lorsqu'un élément web attendu n'est pas trouvé.
+    Envoie automatiquement les logs d'erreur au serveur via Auxilim API.
+    """
+
+    def __init__(self, message: str, job_offer_id: str, log_file_path: str = None):
+        super().__init__(message)
+        self.message = message
+        self.job_offer_id = job_offer_id
+        self.log_file_path = log_file_path
+
+        # Vérification que logger et API sont bien configurés
+        if not AuxilimErrorManagement.logger or not AuxilimErrorManagement.auxilim_api:
+            raise RuntimeError("Logger ou Auxilim API non initialisé dans AuxilimErrorManagement.")
+
+        # Log local
+        AuxilimErrorManagement.logger.error(f"[ElementNotFoundError] JobOfferID={job_offer_id} → {message}")
+
+        # Si un fichier log est fourni, on l’envoie au serveur
+        if log_file_path:
+            try:
+                AuxilimErrorManagement.auxilim_api.send_error_logs(
+                    file_path=log_file_path,
+                    error_message=message,
+                    job_offer_id=job_offer_id
+                )
+                AuxilimErrorManagement.logger.info(
+                    f"Logs envoyés à l’Auxilim API pour l’offre {job_offer_id}"
+                )
+            except Exception as e:
+                AuxilimErrorManagement.logger.error(
+                    f"Impossible d’envoyer les logs pour l’offre {job_offer_id} : {e}"
+                )

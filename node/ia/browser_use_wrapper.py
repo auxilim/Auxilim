@@ -18,37 +18,29 @@ class BrowserUseWrapper:
         self.json_registry = JsonRegistry()
         self.llm_model = self.model_manager.get_model()
 
-    async def run_login_task(self, site: str):
+    async def run_login_task(self, element_registry: dict, browser: Browser):
         login_prompt = self.json_registry.get_prompt("login")
-        output_required = self.json_registry.get_workflow_registry(site, "login")
-        task = login_prompt.format(json=output_required)
-        return await self.run_task(task, site)
-
-    async def run_search_task(self, site: str, browser: Browser):
-        search_prompt = self.json_registry.get_prompt("search")
-        output_required = self.json_registry.get_workflow_registry(site, "search")
-        task = search_prompt.format(json=output_required)
-        return await self.run_task(task, site)
-
-    async def run_info_task(self, site: str, browser: Browser):
-        search_prompt = self.json_registry.get_prompt("info")
-        output_required = self.json_registry.get_workflow_registry(site, "info")
-        task = search_prompt.format(json=output_required)
+        task = login_prompt.format(json=element_registry)
         return await self.run_task(task, browser)
 
-    async def run_apply_task(self, site: str):
-        apply_prompt = self.json_registry.get_prompt("apply_bu")
-        output_required = self.json_registry.get_workflow_registry(site, "apply")
-        task = apply_prompt.format(json=output_required)
-        return await self.run_task(task, site)
+    async def run_search_task(self, element_registry: dict, browser: Browser):
+        search_prompt = self.json_registry.get_prompt("search")
+        task = search_prompt.format(json=element_registry)
+        return await self.run_task(task, browser)
 
-    async def run_task(self, task: str, browser) -> dict:
+    async def run_info_task(self, element_registry: dict, browser: Browser):
+        info_prompt = self.json_registry.get_prompt("info")
+        task = info_prompt.format(json=element_registry)
+        return await self.run_task(task, browser)
+
+    async def run_apply_task(self, element_registry: dict, browser: Browser):
+        apply_prompt = self.json_registry.get_prompt("apply")
+        task = apply_prompt.format(json=element_registry)
+        return await self.run_task(task, browser)
+
+    async def run_task(self, task: str, browser: Browser) -> dict:
         """
         Exécute une tâche avec browser-use et force la sortie en JSON.
-        :param task: description en langage naturel (ex: "chercher Python jobs")
-        :param site: ex: "indeed.com"
-        :param role_list: liste des rôles attendus (ex: ["search_input", "search_button", "search_result"])
-        :return: dict JSON {"selectors": {...}, "jobs": [...]}
         """
         default_prompt = self.json_registry.get_prompt("default")
         final_task = (

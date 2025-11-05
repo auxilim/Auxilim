@@ -15,6 +15,7 @@ class AuxilimApi:
         self.logger = logger
         self.error_handler = AuxilimErrorManagement()
         AuxilimErrorManagement.set_logger(self.logger)
+        AuxilimErrorManagement.set_auxilim_api(self)
 
     # ---------------------------------------
     # BASIC API GRUD USAGE
@@ -75,6 +76,11 @@ class AuxilimApi:
         parameter = {"nodeId": node_id}
         return self.send_http_get_request("get_job_offer_appliance_instruction", parameter)
 
+    @AuxilimErrorManagement.safe_api_action("get_element_registry_synchronisation")
+    def get_element_registry_synchronisation(self):
+        results = requests.get(self.auxilim_base_url + "element_registry_json_synchronisation", allow_redirects=True, timeout=5)
+        return results.json()
+
     @AuxilimErrorManagement.safe_api_action("daily_server_check")
     def daily_server_check(self, node_id: int, user_id = None):
         parameter = {
@@ -89,6 +95,15 @@ class AuxilimApi:
         with open(file_path, "rb") as file:
             files = {'file': file}
             parameter = {'nodeId': str(node_id)}
+            return requests.post(self.auxilim_base_url + "upload_node_log_file", files=files, params=parameter, timeout=5)
+
+    @AuxilimErrorManagement.safe_api_action("send_error_logs")
+    def send_error_logs(self, file_path, error_message, job_offer_id):
+        # This function will send the logs to the server
+        with open(file_path, "rb") as file:
+            files = {'file': file}
+            parameter = {'errorMessage': error_message,
+                         'jobOfferId': job_offer_id}
             return requests.post(self.auxilim_base_url + "upload_node_log_file", files=files, params=parameter, timeout=5)
 
     @AuxilimErrorManagement.safe_api_action("increment_captcha_detection")

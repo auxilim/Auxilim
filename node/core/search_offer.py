@@ -56,16 +56,17 @@ class SearchOffer:
         job_offer_count = 0
         for job in job_list:
             # Check if the required information for this job offer has been found
+            job["job_board"] = job_board
+            job["status"] = "O"
             if self.check_job_offer_validity(job):
                 self.job_offer_db.add_offer(job)
-
-            if self.json_registry.get_user_info("status") != "local":
-                if self.check_job_offer_validity(job):
+                job_offer_count = job_offer_count + 1
+                if self.json_registry.get_user_info("status") != "local":
                     self.auxilim_api.create_job_offer(self.json_registry.get_node_config('id'), job, job_board)
 
                     # Create a job offer appliance instruction associated to the job offer
                     self.auxilim_api.create_job_offer_appliance_instruction(self.json_registry.get_node_config('id'), job, search_profile, job_board)
-                    job_offer_count = job_offer_count + 1
+
 
         self.logger.debug('The total of job offer created is: ' + str(job_offer_count))
 
@@ -87,13 +88,13 @@ class SearchOffer:
             if user_identification.get('linkedin').get('login') == "none" or user_identification.get('linkedin').get('password') == "none":
                 self.logger.debug("There is no linkedin credentials for this user, unable to search job offers")
             else:
-                linkedin_job_list = await self.linkedin_connector.search(
+                """linkedin_job_list = await self.linkedin_connector.search(
                                                 search_profile.get('title'),
                                                 search_profile.get('location'),
                                                 search_profile.get('contract'),
                                                 search_profile.get('radius'))
-                self.job_list_synchronisation(linkedin_job_list, search_profile, "linkedin")
-
+                self.job_list_synchronisation(linkedin_job_list, search_profile, "linkedin")"""
+                linkedin_job_list = []
                 # Job Spy will be used as backup way to search job offers
                 if len(linkedin_job_list) == 0:
                     jobspy_search_module = JobSpySearchOffer(self.logger, search_profile)

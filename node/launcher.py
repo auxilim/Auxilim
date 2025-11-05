@@ -1,3 +1,4 @@
+import ast
 import asyncio
 import logging
 import os
@@ -34,7 +35,6 @@ class Launcher:
     auxilim_default_client_update_name = "auxilim_client_release.zip"
     client_default_folder = "windows_client_data"
     client_default_data_folder = "client_data"
-    auxilim_base_url = "https://api.auxilim.fr/"
     user_data_dir = "cookies"
     headless = False
     auxilim_account = None
@@ -60,6 +60,13 @@ class Launcher:
 
         # Access the [project] section and get the version
         cls.__version__ = data.get("project", {}).get("version")
+
+    @classmethod
+    def element_registry_json_synchronisation(cls):
+        # This method will check if the user have the latest version of the element registry json at start up
+        json_data = cls.auxilim_api.get_element_registry_synchronisation()
+        cls.json_registry._save(cls.json_registry.element_registry_path, json_data)
+        cls.logger.debug("Successfully updated element registry json.")
 
     @classmethod
     def client_update_management(cls):
@@ -107,10 +114,12 @@ class Launcher:
             else:
                 cls.logger.debug('The node is up to date with this version: ' + server_node_version)
 
+        # Synchronize the element registry json
+        #cls.element_registry_json_synchronisation()
+
     @classmethod
     def search_profile_management_command_line(cls):
         # This method will allow the user to check, create and delete search profiles from the command line
-
         print("=== Management des profils de recherche ===")
         print()
         print("Profil(s) de recherche actuels: " + str(cls.json_registry.get_user_info("search_profile")))
@@ -196,7 +205,7 @@ class Launcher:
         # This function will run the routine for an auxilim user
         try:
             search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
-            #await search_offer.search_offer_entry_point()
+            await search_offer.search_offer_entry_point()
         except Exception:
             cls.logger.error(traceback.format_exc())
             cls.send_log = True
@@ -217,7 +226,7 @@ class Launcher:
 
             # Check/Creation of default Auxilim folder
             cls.default_folder = os.getcwd()
-            cls.browser_use_agent = BrowserUseWrapper(cls.json_registry, cls.logger, cls.user_data_dir, cls.headless)
+            cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir, cls.headless)
             cls.ai_web_analyser = AIWebAnalyzer(cls.json_registry)
 
             if not os.path.isfile(cls.json_registry.user_info_path):
@@ -314,7 +323,7 @@ class Launcher:
 
             # The node might be started from the client for auth purpose and the user info json info has changed
             # The value must come back to none
-            if cls.node_execution == 'executed':
+            if cls.json_registry.get_user_info("node_execution") == 'executed':
                 cls.json_registry.set_user_info("node_execution", "none")
                 cls.logger.debug("Success to change the auxilimNodeExecution in the user info json file.")
 
@@ -372,8 +381,39 @@ class Launcher:
         sys.exit(0)
 
     @classmethod
+    def check_format_search_command_line(cls, argv):
+        if len(argv) < 2:
+            print("Il faut au moins les 2 termes de recherche principaux")
+            return False
+        elif argv[3] is not None:
+            try:
+                value = ast.literal_eval(argv[3])
+                if not isinstance(value, dict):
+                    print("Le format des options avancées n'est pas correct")
+                    return False
+                else:
+                    return True
+            except (ValueError, SyntaxError):
+                return False
+        else:
+            return True
+
+    @classmethod
     def print_version(cls):
         print('%s v%s %s' % (cls.__name__, cls.__version__, cls.__copyright__))
+
+    @classmethod
+    def print_search_help(cls):
+        print("La recherche permet d'ajouter des offres d'emploi à la base de données personnelle")
+        print("Voici le format exact de la commande")
+        print()
+        print("auxilim search boulanger Nantes")
+        print("Voici le format pour les options avancées")
+        print('auxilim search boulanger Nantes {"radius": "25", "contract": "all"}')
+        print("radius correspond au nombre de kilomètres autour du lieu de recherche")
+        print("contract correspond au type de contrat recherché. Solutions possibles:")
+        print("tous => all // alternance => alternance // temps plein => fulltime")
+        print("temps partiel => parttime // travail temporaire => temporary")
 
     @classmethod
     def print_help(cls):
@@ -383,6 +423,7 @@ class Launcher:
         print('usage: auxilim [--version] <command> [<args>]')
         print()
         print('Use one of this commands:')
+        print('auxilim user_info')
         print('auxilim search <job title> <place>')
         print('auxilim apply <job board> <id>')
         print('auxilim update')
@@ -401,6 +442,18 @@ class Launcher:
 
         elif sys.argv[1] == '--version':
             return cls.print_version()
+
+        elif sys.argv[1] == 'search':
+            if sys.argv[2] == '--help':
+                return cls.print_search_help()
+            else:
+                if not cls.check_format_search_command_line(sys.argv):
+                    return cls.print_search_help()
+                else:
+                    return
+
+        elif sys.argv[1] == 'user_info':
+            return cls.command_line_account_setup()
 
         elif sys.argv[1] == 'update':
             result = subprocess.run(
@@ -423,13 +476,11 @@ class Launcher:
 
 
 def main():
-    """Point d’entrée CLI pour le package."""
     launcher = Launcher()
     coro = launcher.main()
-    if coro:  # si main() retourne un coroutine, on l'exécute
+    if coro:
         asyncio.run(coro)
 
 
 if __name__ == '__main__':
-
     main()
