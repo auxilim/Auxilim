@@ -4,37 +4,25 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="bd8ec432-db24-495c-9e3b-a35461d16c03" name="Changes" comment="First official commit. The project is not working yet">
-      <change afterPath="$PROJECT_DIR$/scripts/setup_ollama_mistral.ps1" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/scripts/setup_ollama_mistral.sh" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.gitlab-ci.yml" beforeDir="false" afterPath="$PROJECT_DIR$/.gitlab-ci.yml" afterDir="false" />
+    <list default="true" id="c6cd870a-fe4f-414c-9912-a371000f6318" name="Changes" comment="finishing the ia method to get new element&#10;adding command line methods">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/data/element_registry.json" beforeDir="false" afterPath="$PROJECT_DIR$/data/element_registry.json" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/connectors/linkedin.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/connectors/linkedin.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/apply_job_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/apply_job_offer.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node/core/asynchronous_jobs.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/asynchronous_jobs.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/auxilim_api.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/auxilim_api.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/errors.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/errors.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/job_spy_search_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/job_spy_search_offer.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/search_offer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/search_offer.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/core/web_navigator.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/core/web_navigator.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node/ia/ai_model_management.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/ia/ai_model_management.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/ia/ai_web_analyzer.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/ia/ai_web_analyzer.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/ia/browser_use_wrapper.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/ia/browser_use_wrapper.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/launcher.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/launcher.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/node/tools/job_offer_db.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/tools/job_offer_db.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/node/tools/json_registry.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/tools/json_registry.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/node/tools/tools.py" beforeDir="false" afterPath="$PROJECT_DIR$/node/tools/tools.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
-  </component>
-  <component name="FileTemplateManagerImpl">
-    <option name="RECENT_TEMPLATES">
-      <list>
-        <option value="Python Script" />
-        <option value="PowerShell File" />
-      </list>
-    </option>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -59,66 +47,28 @@
   &quot;customColor&quot;: &quot;&quot;,
   &quot;associatedIndex&quot;: 8
 }</component>
-  <component name="ProjectId" id="32L4EjXHFFV11n2xir1ycBuTyti" />
+  <component name="ProjectId" id="351FVJRG8yRJWhD3GRrNtFmFvYK" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
   <component name="PropertiesComponent">{
   &quot;keyToString&quot;: {
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
     &quot;Python.launcher.executor&quot;: &quot;Debug&quot;,
-    &quot;Python.launcher2.executor&quot;: &quot;Debug&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
     &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;SHELLCHECK.PATH&quot;: &quot;C:\\Users\\mouge\\AppData\\Roaming\\JetBrains\\PyCharm2025.2\\plugins\\Shell Script\\shellcheck.exe&quot;,
     &quot;git-widget-placeholder&quot;: &quot;master&quot;,
     &quot;ignore.virus.scanning.warn.message&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/mouge/PycharmProjects/Auxilim&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable&quot;
+    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.pluginManager&quot;
   }
 }</component>
-  <component name="RecentsManager">
-    <key name="CopyFile.RECENT_KEYS">
-      <recent name="C:\Users\mouge\PycharmProjects\Auxilim" />
-      <recent name="C:\Users\mouge\PycharmProjects\Auxilim\node" />
-      <recent name="C:\Users\mouge\PycharmProjects\Auxilim\node\core" />
-    </key>
-    <key name="MoveFile.RECENT_KEYS">
-      <recent name="C:\Users\mouge\PycharmProjects\Auxilim" />
-      <recent name="C:\Users\mouge\PycharmProjects\Auxilim\node\tools" />
-    </key>
-  </component>
   <component name="RunManager" selected="Python.launcher">
-    <configuration name="launcher" type="PythonConfigurationType" factoryName="Python">
-      <module name="Auxilim" />
-      <option name="ENV_FILES" value="" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="C:\Users\mouge\PycharmProjects\Auxilim" />
-      <option name="IS_MODULE_SDK" value="false" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/node/launcher.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
     <list>
       <item itemvalue="Python.launcher" />
       <item itemvalue="Shell Script.build" />
+      <item itemvalue="Shell Script.build_and_deploy" />
       <item itemvalue="Shell Script.deploy" />
       <item itemvalue="Shell Script.run_test" />
-      <item itemvalue="Shell Script.build_and_deploy" />
     </list>
   </component>
   <component name="SharedIndexes">
@@ -130,174 +80,89 @@
   </component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
-      <changelist id="bd8ec432-db24-495c-9e3b-a35461d16c03" name="Changes" comment="" />
-      <created>1757186409828</created>
+      <changelist id="c6cd870a-fe4f-414c-9912-a371000f6318" name="Changes" comment="" />
+      <created>1762269698046</created>
       <option name="number" value="Default" />
       <option name="presentableId" value="Default" />
-      <updated>1757186409828</updated>
+      <updated>1762269698046</updated>
     </task>
-    <task id="LOCAL-00001" summary="First official commit. The project is not working yet">
+    <task id="LOCAL-00001" summary="finishing the ia method to get new element&#10;adding command line methods">
       <option name="closed" value="true" />
-      <created>1761253327814</created>
+      <created>1762302967276</created>
       <option name="number" value="00001" />
       <option name="presentableId" value="LOCAL-00001" />
       <option name="project" value="LOCAL" />
-      <updated>1761253327814</updated>
+      <updated>1762302967276</updated>
     </task>
     <option name="localTasksCounter" value="2" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
-    <MESSAGE value="First official commit. The project is not working yet" />
-    <option name="LAST_COMMIT_MESSAGE" value="First official commit. The project is not working yet" />
+    <MESSAGE value="finishing the ia method to get new element&#10;adding command line methods" />
+    <option name="LAST_COMMIT_MESSAGE" value="finishing the ia method to get new element&#10;adding command line methods" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>699</line>
-          <option name="timeStamp" value="256" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>695</line>
-          <option name="timeStamp" value="259" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>374</line>
-          <option name="timeStamp" value="292" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>378</line>
-          <option name="timeStamp" value="293" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>277</line>
-          <option name="timeStamp" value="318" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>303</line>
-          <option name="timeStamp" value="319" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>297</line>
-          <option name="timeStamp" value="332" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>296</line>
-          <option name="timeStamp" value="340" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>476</line>
-          <option name="timeStamp" value="341" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>647</line>
-          <option name="timeStamp" value="345" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>252</line>
-          <option name="timeStamp" value="351" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>365</line>
-          <option name="timeStamp" value="355" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>371</line>
-          <option name="timeStamp" value="384" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
-          <line>682</line>
-          <option name="timeStamp" value="389" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>199</line>
-          <option name="timeStamp" value="393" />
+          <line>603</line>
+          <option name="timeStamp" value="22" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/core/apply_job_offer.py</url>
-          <line>163</line>
-          <option name="timeStamp" value="400" />
+          <line>155</line>
+          <option name="timeStamp" value="33" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
+          <line>668</line>
+          <option name="timeStamp" value="45" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
+          <line>882</line>
+          <option name="timeStamp" value="56" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
+          <line>888</line>
+          <option name="timeStamp" value="57" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
+          <line>748</line>
+          <option name="timeStamp" value="59" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/node/core/web_navigator.py</url>
+          <line>713</line>
+          <option name="timeStamp" value="60" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>465</line>
-          <option name="timeStamp" value="402" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
-          <line>14</line>
-          <option name="timeStamp" value="410" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
-          <line>18</line>
-          <option name="timeStamp" value="411" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/asynchronous_jobs.py</url>
-          <line>20</line>
-          <option name="timeStamp" value="412" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/launcher.py</url>
-          <line>113</line>
-          <option name="timeStamp" value="422" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/launcher.py</url>
-          <line>200</line>
-          <option name="timeStamp" value="428" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/launcher.py</url>
-          <line>201</line>
-          <option name="timeStamp" value="430" />
+          <line>292</line>
+          <option name="timeStamp" value="63" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>425</line>
-          <option name="timeStamp" value="436" />
+          <line>460</line>
+          <option name="timeStamp" value="65" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>430</line>
-          <option name="timeStamp" value="437" />
+          <line>458</line>
+          <option name="timeStamp" value="66" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>134</line>
-          <option name="timeStamp" value="447" />
+          <line>433</line>
+          <option name="timeStamp" value="67" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$PROJECT_DIR$/node/connectors/linkedin.py</url>
-          <line>137</line>
-          <option name="timeStamp" value="449" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/search_offer.py</url>
-          <line>107</line>
-          <option name="timeStamp" value="455" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/node/core/search_offer.py</url>
-          <line>98</line>
-          <option name="timeStamp" value="456" />
+          <line>269</line>
+          <option name="timeStamp" value="69" />
         </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>

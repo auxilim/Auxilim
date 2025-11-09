@@ -118,7 +118,7 @@ class ApplyJobOffer:
         self.job_offer_db.update_offer_job_board(job_offer.get("id"), job_board)
         self.job_offer_db.update_offer_contract(job_offer.get("id"), job_offer.get("contract"))
         self.job_offer_db.update_offer_status(job_offer.get("id"), "O")
-        self.logger.debug("Successfully updated job offer information")
+        self.logger.debug("Successfully updated job offer information.")
 
     async def start_job_offer_info_process(self, job_offer_appliance_instruction: dict):
         # This method will start the appliance process for every job board
@@ -134,7 +134,7 @@ class ApplyJobOffer:
         else:
             return "The job board is not supported."
 
-    async def apply_job_offer_entry_point(self) -> str:
+    async def apply_job_offer_entry_point(self, job_offer_id: str = None) -> str:
         # This function will ask the server job offers to apply, apply them using the woob modules and return the
         # results to the server. if there is non-technical issue in the process, the return "send_logs" will be true
 
@@ -144,13 +144,13 @@ class ApplyJobOffer:
             self.logger.debug("There is no job offer appliance instruction in the list.")
             return "success"
         else:
-            self.logger.debug(
-                'This is the size of the job offer appliance list: ' + str(len(job_offer_appliance_instruction_list)))
+            self.logger.debug('This is the size of the job offer appliance list: ' + str(len(job_offer_appliance_instruction_list)))
 
         # Retrieve the informing required to apply the job offer
         # The list of job_offer_appliance_instruction will be concatenated
         for job_offer_appliance_instruction in job_offer_appliance_instruction_list:
             # Checking that the connexion status to the job board is ok before starting to apply job offers
+            self.logger.debug("Start to apply this job offer: " + job_offer_appliance_instruction.get('id'))
             job_board_identification_status = self.define_job_board_identification_status(job_offer_appliance_instruction.get("job_board"))
             if job_board_identification_status == "impossible":
                 return ""

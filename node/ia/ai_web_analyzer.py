@@ -1,10 +1,7 @@
 import json
 import re
-from abc import ABC, abstractmethod
 from typing import Dict, Any, List
 import tiktoken
-from openai import OpenAI
-
 from node.ia.ai_model_management import AiModelManagement
 from node.tools.json_registry import JsonRegistry
 
@@ -14,11 +11,11 @@ class AIWebAnalyzer:
     Classe pour analyser du HTML avec différents modèles IA.
     """
 
-    def __init__(self, json_registry: JsonRegistry):
+    def __init__(self):
         self.model_manager = AiModelManagement()
-        self.llm_model = self.model_manager.get_model()
+        self.llm_model = self.model_manager.get_chat_model()
         self.model_name = self.model_manager.get_model_name()
-        self.json_registry = json_registry
+        self.json_registry = JsonRegistry()
         self.max_tokens = 30000
         self.encoding = tiktoken.encoding_for_model(self.model_name)
 

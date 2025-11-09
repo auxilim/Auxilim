@@ -1,3 +1,4 @@
+import ast
 import asyncio
 import logging
 import os
@@ -28,25 +29,26 @@ class Launcher:
     __copyright__ = 'Copyright(C) 2024-%s Paul Mouget' % datetime.today().year
 
     default_folder = None
-    auxilim_client_version = None
     auxilim_default_executable_name = "AuxilimNode.exe"
     auxilim_default_node_update_name = "newRelease.exe"
     auxilim_default_client_update_name = "auxilim_client_release.zip"
     client_default_folder = "windows_client_data"
     client_default_data_folder = "client_data"
-    auxilim_base_url = "https://api.auxilim.fr/"
     user_data_dir = "cookies"
-    headless = False
     auxilim_account = None
     file_format = None
     json_registry = JsonRegistry()
     auxilim_api = None
     linkedin_connector = None
     web_navigator = None
+    search_offer = None
+    apply_job_offer = None
     browser_use_agent = None
     ai_web_analyser = None
     update_process_required = False
     logger = None
+    action = None
+    parameters = None
 
     @classmethod
     def define_project_version(cls):
@@ -62,11 +64,18 @@ class Launcher:
         cls.__version__ = data.get("project", {}).get("version")
 
     @classmethod
+    def element_registry_json_synchronisation(cls):
+        # This method will check if the user have the latest version of the element registry json at start up
+        json_data = cls.auxilim_api.get_element_registry_synchronisation()
+        cls.json_registry._save(cls.json_registry.element_registry_path, json_data)
+        cls.logger.debug("Successfully updated element registry json.")
+
+    @classmethod
     def client_update_management(cls):
         # The client will be updated only if the current file is exe
-        if cls.auxilim_client_version == "exe":
+        if cls.file_format == "exe":
             server_client_version = cls.auxilim_api.get_latest_client_version(cls.json_registry.get_node_config('id'))
-            if server_client_version != cls.node_version:
+            if server_client_version != cls.json_registry.get_node_config("version"):
                 # Download and unzip the new client release, remove the archive
                 cls.logger.debug("The client version is not the latest. This version will be downloaded: " + server_client_version)
                 cls.auxilim_api.download_latest_client_version(cls.json_registry.get_node_config('id'), cls.client_default_folder, cls.client_default_data_folder)
@@ -97,7 +106,7 @@ class Launcher:
             if not server_node_version:
                 # If the server is down, server_node_version is none and no update can be done
                 cls.logger.error("Unable to get the latest version of the Auxilim Node from the server.")
-            elif server_node_version != cls.node_version:
+            elif server_node_version != cls.json_registry.get_node_config("version"):
                 cls.logger.debug('The node need be updated with this version: ' + server_node_version)
                 cls.auxilim_api.download_latest_node_version(cls.json_registry.get_node_config('id'), server_node_version, cls.default_folder, cls.auxilim_default_executable_name)
                 cls.json_registry.set_node_config("version", server_node_version)
@@ -107,10 +116,167 @@ class Launcher:
             else:
                 cls.logger.debug('The node is up to date with this version: ' + server_node_version)
 
+        # Synchronize the element registry json
+        #cls.element_registry_json_synchronisation()
+
+    @classmethod
+    async def run_auxilim_routine(cls, action: str, parameters: list):
+        # This function will run the routine for an auxilim user
+        if action == "search":
+            title = parameters[0]
+            location = parameters[1]
+            search_params = ast.literal_eval(parameters[2])
+            await cls.search_offer.search_offer_entry_point(title, location, search_params.get("radius"), search_params.get("contract"))
+        elif action == "apply":
+            job_offer_id = parameters[0]
+            await cls.apply_job_offer.apply_job_offer_entry_point(job_offer_id)
+        else:
+            # This means the auxilim module has been started without instructions, start the apply and the search routine
+            await cls.search_offer.search_offer_entry_point()
+            await cls.apply_job_offer.apply_job_offer_entry_point()
+
+    @classmethod
+    def system_initialisation(cls):
+        # This function will make sure the host system is ready to search and apply for offer
+        try:
+            # Initialization of the logs
+            cls.log_management()
+
+            # Check/Creation of default Auxilim folder
+            cls.default_folder = os.getcwd()
+            cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
+            cls.ai_web_analyser = AIWebAnalyzer()
+
+            if not os.path.isfile(cls.json_registry.user_info_path):
+                cls.json_registry.init_node_config()
+
+            if not os.path.isfile(cls.json_registry.node_config_path):
+                cls.json_registry.init_user_info()
+
+            if not os.path.isfile(cls.json_registry.questions_path):
+                cls.json_registry.init_question()
+
+            if cls.json_registry.get_node_config('id') == 0:
+                cls.json_registry.set_node_config("id", cls.auxilim_api.node_id_creation())
+
+            # define the format (command line or graphical client) by the extension of the file
+            cls.file_format = define_current_format()
+            #cls.file_format = "exe" # debug only
+
+            if not cls.json_registry.user_info_data:
+                # The file does not exist because it's the first run
+                cls.json_registry.init_user_info()
+            cls.client_id = cls.json_registry.get_user_info("id")
+
+            # Send a signal to the server that this node is ok
+            cls.auxilim_api.daily_server_check(cls.json_registry.get_node_config('id'), cls.json_registry.get_user_info('id'))
+
+            # On the first connection, if the id is 0 and the client did not complete the account creation yet
+            # No run since the account creation
+            # run on the python command line
+            if cls.client_id == "0":
+                if cls.file_format == "py":
+                    cls.command_line_account_setup()
+                else:
+                    cls.logger.debug("The user id not defined. Waiting for the user to create an account with the graphical interface.")
+                    cls.logger.debug("The program will exit now.")
+                    sys.exit(0)
+
+            # Checking if the user have active profiles, otherwise, unable to search or apply job offers
+            if len(cls.json_registry.get_user_info("search_profile").items()) == 0:
+                cls.logger.debug("The user have no active profile.)")
+                if cls.file_format == "py":
+                    print("Vous n'avez aucun profil de recherche actif. Impossible de chercher ou des postuler à des offres d'emploi")
+                    print("Pour gérer votyre profils de recherche, lancer la commande 'auxilim search_profile'")
+                    sys.exit(0)
+
+            # Check/Creation of the scheduled task
+            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
+
+            # Management of the update node and client
+            cls.node_update_management()
+            cls.client_update_management()
+            return True
+        except Exception:
+            cls.logger.error("There has been an error while initialise the system: " + traceback.format_exc())
+            cls.logger.debug("The program will be stopped.")
+            return False
+
+    @classmethod
+    def post_execution_jobs(cls):
+        # This method will run every action at the end that require to be made no matter the error before
+
+        # Update the AuxilimNode executable if required
+        if cls.update_process_required:
+            create_windows_scheduled_tasks_node_update(
+                os.path.join(cls.default_folder, cls.auxilim_default_executable_name),
+                cls.auxilim_default_node_update_name, cls.default_folder, 5)
+            cls.logger.debug("Success to create the update scheduler task")
+
+        # The node might be started from the client for auth purpose and the user info json info has changed
+        # The value must come back to none
+        if cls.json_registry.get_user_info("node_execution") == 'executed':
+            cls.json_registry.set_user_info("node_execution", "none")
+            cls.logger.debug("Success to change the auxilimNodeExecution in the user info json file.")
+
+        # Send the log to the server
+        auxilim_log_filename = 'auxilim_node_{}_{}.log'.format(cls.json_registry.get_node_config('id'), datetime.now().strftime('%m_%d_%Y_%H_%M_%S'))
+        if os.path.isfile(os.path.join('logs', 'auxilim_node.log')):
+            shutil.copy(os.path.join('logs', 'auxilim_node.log'), os.path.join('logs', auxilim_log_filename))
+            cls.auxilim_api.send_execution_logs(os.path.join('logs', auxilim_log_filename), cls.json_registry.get_node_config('id'))
+
+    @classmethod
+    def log_management(cls):
+        # Initialisation of global config Auxilim logger
+        cls.logger = logging.Logger('Auxilim Node Logger')
+        cls.logger.setLevel(logging.DEBUG)
+        formatter = logging.Formatter("%(name)s %(asctime)s %(levelname)s %(message)s")
+
+        # Initialisation of the Auxilim logger for console
+        handler_console = logging.StreamHandler(sys.stdout)
+        handler_console.setFormatter(formatter)
+
+        # Initiation of the Auxilim logger in a file
+        if not os.path.exists('logs'):
+            os.makedirs('logs')
+        handler_log_file = logging.FileHandler(os.path.join('logs', "auxilim_node.log"), mode='w')
+        handler_log_file.setLevel(logging.DEBUG)
+        handler_log_file.setFormatter(formatter)
+
+        # Adding other handler to the console
+        cls.logger.addHandler(handler_log_file)
+        cls.logger.addHandler(handler_console)
+        cls.logger.addHandler(handler_log_file)
+        cls.logger.info("Initialisation of the logger succeed")
+
+        cls.auxilim_api = AuxilimApi(cls.logger)
+
+    @classmethod
+    async def run_app(cls, action: str = None, parameters: list = None):
+        # This function will make every action for a normal run to search and apply job offers
+        cls.action = action
+        cls.parameters = parameters
+
+        # Initialisation of the system
+        if not cls.system_initialisation():
+            cls.post_execution_jobs()
+            sys.exit(1)
+
+        cls.web_navigator = WebNavigator(cls.user_data_dir, cls.logger, cls.ai_web_analyser)
+        cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
+        cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
+        cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
+
+        # Starting the search and the apply methods
+        await cls.run_auxilim_routine(action, parameters)
+        cls.post_execution_jobs()
+
+        cls.logger.debug("End of execution.")
+        sys.exit(0)
+
     @classmethod
     def search_profile_management_command_line(cls):
         # This method will allow the user to check, create and delete search profiles from the command line
-
         print("=== Management des profils de recherche ===")
         print()
         print("Profil(s) de recherche actuels: " + str(cls.json_registry.get_user_info("search_profile")))
@@ -168,109 +334,46 @@ class Launcher:
 
     @classmethod
     def command_line_account_setup(cls):
-        print("=== Création de votre compte utilisateur ===")
-        print("Veuillez entrer les informations demandées ci-dessous.\n")
+        print("=== Gestion de votre compte utilisateur ===")
+        user_choice = ("Souhaitez vous modifier votre information de profil ou gérer vos mots de passe?(p/m)?")
+        if user_choice == "p":
+            name = input("Prénom : ").strip()
+            lastname = input("Nom de famille : ").strip()
+            mail = input("Adresse mail : ").strip()
+            phone_number = input("Numéro de téléphone : ").strip()
+            city = input("Ville : ").strip()
 
-        name = input("Prénom : ").strip()
-        lastname = input("Nom de famille : ").strip()
-        mail = input("Adresse mail : ").strip()
-        phone_number = input("Numéro de téléphone : ").strip()
-        city = input("Ville : ").strip()
+            cls.json_registry.set_user_info("id", "1")
+            cls.json_registry.set_user_info("name", name)
+            cls.json_registry.set_user_info("lastname", lastname)
+            cls.json_registry.set_user_info("mail", mail)
+            cls.json_registry.set_user_info("phone_number", phone_number)
+            cls.json_registry.set_user_info("city", city)
+            cls.json_registry.set_user_info("last_log_upload", "0")
+            cls.json_registry.set_user_info("role", "solo")
+            cls.json_registry.set_user_info("associated_node_id", "1")
+        elif user_choice == "m":
+            print("=== Mots de passe enregistrés=== ")
+            print("Tous vos mots de passe restent sur votre ordinateur")
+            user_indentification = cls.json_registry.get_global_user_info_job_board_identification()
+            if user_indentification:
+                print(user_indentification)
+            else:
+                print("Aucun mots de passe enregistré.")
 
-        cls.json_registry.set_user_info("id", "1")
-        cls.json_registry.set_user_info("name", name)
-        cls.json_registry.set_user_info("lastname", lastname)
-        cls.json_registry.set_user_info("mail", mail)
-        cls.json_registry.set_user_info("phone_number", phone_number)
-        cls.json_registry.set_user_info("city", city)
-        cls.json_registry.set_user_info("last_log_upload", "0")
-        cls.json_registry.set_user_info("role", "solo")
-        cls.json_registry.set_user_info("associated_node_id", "1")
-
-        user_choice = input('Voulez vous créer un profil de recherche? (o/n) : ').strip()
-        if user_choice == "o":
-            cls.search_profile_management_command_line()
-
-    @classmethod
-    async def run_auxilim_routine(cls):
-        # This function will run the routine for an auxilim user
-        try:
-            search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
-            #await search_offer.search_offer_entry_point()
-        except Exception:
-            cls.logger.error(traceback.format_exc())
-            cls.send_log = True
-
-        try:
-            apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
-            await apply_job_offer.apply_job_offer_entry_point()
-        except Exception:
-            cls.logger.error(traceback.format_exc())
-            cls.send_log = True
-
-    @classmethod
-    def system_initialisation(cls):
-        # This function will make sure the host system is ready to search and apply for offer
-        try:
-            # Initialization of the logs
-            cls.log_management()
-
-            # Check/Creation of default Auxilim folder
-            cls.default_folder = os.getcwd()
-            cls.browser_use_agent = BrowserUseWrapper(cls.json_registry, cls.logger, cls.user_data_dir, cls.headless)
-            cls.ai_web_analyser = AIWebAnalyzer(cls.json_registry)
-
-            if not os.path.isfile(cls.json_registry.user_info_path):
-                cls.json_registry.init_node_config()
-
-            if not os.path.isfile(cls.json_registry.node_config_path):
-                cls.json_registry.init_user_info()
-
-            if not os.path.isfile(cls.json_registry.questions_path):
-                cls.json_registry.init_question()
-
-            if cls.json_registry.get_node_config('id') == 0:
-                cls.json_registry.set_node_config("id", cls.auxilim_api.node_id_creation())
-
-            # define the format (command line or graphical client) by the extension of the file
-            cls.file_format = define_current_format()
-            cls.file_format = "exe" # debug only
-
-            if not cls.json_registry.user_info_data:
-                # The file does not exist because it's the first run
-                cls.json_registry.init_user_info()
-            cls.client_id = cls.json_registry.get_user_info("id")
-
-            # On the first connection, if the id is 0 and the client did not complete the account creation yet
-            # No run since the account creation
-            # run on the python command line
-            if cls.client_id == "0":
-                if cls.file_format == "py":
-                    cls.command_line_account_setup()
-                else:
-                    cls.logger.debug("The user id not defined. Waiting for the user to create an account with the graphical interface.")
-                    cls.logger.debug("The program will exit now.")
-                    sys.exit(0)
-
-            cls.node_version = cls.json_registry.get_node_config("version")
-            cls.client_version = cls.json_registry.get_user_info("version")
-
-            cls.node_execution = cls.json_registry.get_user_info("execution")
-
-            # Check/Creation of the scheduled task
-            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
-
-            # Send a signal to the server that this node is ok
-            cls.auxilim_api.daily_server_check(cls.json_registry.get_node_config('id'), cls.json_registry.get_user_info('id'))
-
-            # Management of the update node and client
-            cls.node_update_management()
-            cls.client_update_management()
-            return True
-        except Exception:
-            cls.logger.error("There has been an error while initialise the system: " + traceback.format_exc())
-            cls.logger.debug("The program will be stopped.")
-            return False
+            print("Le seul job board fonctionnel est actuellement linkedin")
+            user_choice = input("Voulez vous ajouter un mot de passe ?(o) Modifier un mot de passe ?(m) Quitter?(q)")
+            if user_choice == "o":
+                login = input("Login/mail Linkedin: ")
+                password = input("mot de passe Linkedin: ")
+                cls.json_registry.add_user_info_job_board_identification("linkedin")
+                cls.json_registry.set_user_info_job_board_identification("linkedin", login, password)
+                print("Les mots de passe ont été correctement enregistrés")
+            elif user_choice == "m":
+                login = input("Login/mail Linkedin: ")
+                password = input("mot de passe Linkedin: ")
+                cls.json_registry.set_user_info_job_board_identification("linkedin", login, password)
+                print("Les mots de passe ont été correctement modifiés")
 
     @classmethod
     def show_scheduled_task(cls):
@@ -301,79 +404,68 @@ class Launcher:
             return
 
     @classmethod
-    def post_execution_jobs(cls):
-        # This method will run every action at the end that require to be made no matter the error before
-        # Delete the har file generated by selenium
-        try:
-            # Update the AuxilimNode executable if required
-            if cls.update_process_required:
-                create_windows_scheduled_tasks_node_update(
-                    os.path.join(cls.default_folder, cls.auxilim_default_executable_name),
-                    cls.auxilim_default_node_update_name, cls.default_folder, 5)
-                cls.logger.debug("Success to create the update scheduler task")
-
-            # The node might be started from the client for auth purpose and the user info json info has changed
-            # The value must come back to none
-            if cls.node_execution == 'executed':
-                cls.json_registry.set_user_info("node_execution", "none")
-                cls.logger.debug("Success to change the auxilimNodeExecution in the user info json file.")
-
-            # Send the log to the server
-            auxilim_log_filename = 'auxilim_node_{}_{}.log'.format(cls.json_registry.get_node_config('id'), datetime.now().strftime('%m_%d_%Y_%H_%M_%S'))
-            if os.path.isfile(os.path.join('logs', 'auxilim_node.log')):
-                shutil.copy(os.path.join('logs', 'auxilim_node.log'), os.path.join('logs', auxilim_log_filename))
-                cls.auxilim_api.send_execution_logs(os.path.join('logs', auxilim_log_filename), cls.json_registry.get_node_config('id'))
-        except Exception:
-            cls.logger.error(traceback.format_exc())
+    def command_line_config_management(cls):
+        print("Bienvenue dans le management de la configuration globale")
+        user_choice = input("Voulez vous consulter ou modifier votre configuration? (c/m)")
+        if user_choice == 'c':
+            print("Affichage du navigateur: " + str(cls.json_registry.get_node_config('headless')))
+        else:
+            headless_choice = input("Affichage du navigateur (o/n: ")
+            if headless_choice == 'o':
+                cls.json_registry.set_node_config('headless', True)
+            else:
+                cls.json_registry.set_node_config('headless', False)
 
     @classmethod
-    def log_management(cls):
-        # Initialisation of global config Auxilim logger
-        cls.logger = logging.Logger('Auxilim Node Logger')
-        cls.logger.setLevel(logging.DEBUG)
-        formatter = logging.Formatter("%(name)s %(asctime)s %(levelname)s %(message)s")
-
-        # Initialisation of the Auxilim logger for console
-        handler_console = logging.StreamHandler(sys.stdout)
-        handler_console.setFormatter(formatter)
-
-        # Initiation of the Auxilim logger in a file
-        if not os.path.exists('logs'):
-            os.makedirs('logs')
-        handler_log_file = logging.FileHandler("logs/auxilim_node.log", mode='w')
-        handler_log_file.setLevel(logging.DEBUG)
-        handler_log_file.setFormatter(formatter)
-
-        # Adding other handler to the console
-        cls.logger.addHandler(handler_log_file)
-        cls.logger.addHandler(handler_console)
-        cls.logger.addHandler(handler_log_file)
-        cls.logger.info("Initialisation of the logger succeed")
-
-        cls.auxilim_api = AuxilimApi(cls.logger)
+    def check_format_search_command_line(cls, argv):
+        if len(argv) < 3:
+            print('Il faut au moins les 2 termes de recherche principaux (titre et lieu de la recherche)')
+            return False
+        elif argv[4] is not None:
+            try:
+                value = ast.literal_eval(argv[4])
+                if not isinstance(value, dict):
+                    print("Le format des options avancées n'est pas correct")
+                    return False
+                else:
+                    return True
+            except (ValueError, SyntaxError):
+                print("Le format des options avancées n'est pas correct")
+                return False
+        else:
+            return True
 
     @classmethod
-    async def run_app(cls, app, args):
-        # This function will make every action for a normal run to search and apply job offers
-
-        # Initialisation of the system
-        if not cls.system_initialisation():
-            cls.post_execution_jobs()
-            sys.exit(1)
-
-        cls.web_navigator = WebNavigator(cls.user_data_dir, cls.headless, cls.logger, cls.ai_web_analyser)
-        cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
-
-        # Starting the search and the apply methods
-        await cls.run_auxilim_routine()
-        cls.post_execution_jobs()
-
-        cls.logger.debug("End of execution.")
-        sys.exit(0)
+    def check_format_apply_command_line(cls, argv):
+        if len(argv) < 2:
+            print("Il faut au moins l'id de l'offre d'emploi à rechercher")
+            return False
+        else:
+            return True
 
     @classmethod
     def print_version(cls):
         print('%s v%s %s' % (cls.__name__, cls.__version__, cls.__copyright__))
+
+    @classmethod
+    def print_search_help(cls):
+        print("La recherche permet d'ajouter des offres d'emploi à la base de données personnelle")
+        print("Voici le format exact de la commande")
+        print()
+        print("auxilim search boulanger Nantes")
+        print("Voici le format pour les options avancées")
+        print('auxilim search boulanger Nantes {"radius": "25", "contract": "all"}')
+        print("radius correspond au nombre de kilomètres autour du lieu de recherche")
+        print("contract correspond au type de contrat recherché. Solutions possibles:")
+        print("tous => all // alternance => alternance // temps plein => fulltime")
+        print("temps partiel => parttime // travail temporaire => temporary")
+
+    @classmethod
+    def print_apply_help(cls):
+        print("La fonction postuler permet d'envoyer une candidature sur un des job boards disponibles")
+        print("Postuler à une offre d'emploi nécessite de renseigner votre login/mdp du job board")
+        print("format auxilim apply <job_offer_id>")
+        print("Exemples: linkedin: 4337452155")
 
     @classmethod
     def print_help(cls):
@@ -383,6 +475,7 @@ class Launcher:
         print('usage: auxilim [--version] <command> [<args>]')
         print()
         print('Use one of this commands:')
+        print('auxilim user_info')
         print('auxilim search <job title> <place>')
         print('auxilim apply <job board> <id>')
         print('auxilim update')
@@ -392,15 +485,39 @@ class Launcher:
         print('auxilim <command> --help')
 
     @classmethod
-    def main(cls):
-        if len(sys.argv) < 2:
-            return cls.run_app(sys.argv[0], sys.argv[1:])
+    async def main(cls):
+        if len(sys.argv) == 1:
+            return await cls.run_app()
 
         if sys.argv[1] == '--help':
             return cls.print_help()
 
         elif sys.argv[1] == '--version':
             return cls.print_version()
+
+        elif sys.argv[1] == 'search':
+            if sys.argv[2] == '--help':
+                return cls.print_search_help()
+            else:
+                if not cls.check_format_search_command_line(sys.argv):
+                    return cls.print_search_help()
+                else:
+                    return await cls.run_app(sys.argv[1], sys.argv[2:])
+
+        elif sys.argv[1] == 'apply':
+            if sys.argv[2] == '--help':
+                return cls.print_search_help()
+            else:
+                if not cls.check_format_apply_command_line(sys.argv):
+                    return cls.print_apply_help()
+                else:
+                    return await cls.run_app(sys.argv[1], sys.argv[2:])
+
+        elif sys.argv[1] == 'user_info':
+            return cls.command_line_account_setup()
+
+        elif sys.argv[1] == 'config':
+            return cls.command_line_config_management()
 
         elif sys.argv[1] == 'update':
             result = subprocess.run(
@@ -418,18 +535,17 @@ class Launcher:
             return cls.search_profile_management_command_line()
 
         else:
-            print("Unknown command.")
+            print("Commande inconnue.")
             return cls.print_help()
 
 
 def main():
-    """Point d’entrée CLI pour le package."""
+    #sys.argv = ["auxilim", "search", "Livreur", "Lille", '{"radius": "25", "contract": "all"}']
     launcher = Launcher()
     coro = launcher.main()
-    if coro:  # si main() retourne un coroutine, on l'exécute
+    if coro:
         asyncio.run(coro)
 
 
 if __name__ == '__main__':
-
     main()

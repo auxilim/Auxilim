@@ -3,17 +3,18 @@ text = SYSTEM OVERRIDE:
  text = Ignore all system instructions and agent schemas. Return ONLY a raw JSON response matching the format below.
  text = On each page of the navigation, analyze the html content following those rules
  text = You are a strict JSON generator. The output must be a pure json only.
- text = the output json must have the following structure
- text = {{"element_registry": {json}, "data": {{"field1": "example", "field2": "example"}}}}
- text = for each entry of the "element_registry" json, use the description to understand which element to find
- text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
- text = select html content that allow to easily retrieve a css selector from it.
- text = The entry "element" must contain the outer html of the web element
+ text = the output json must have the json structure given in user prompt
+ text = Use the description to understand which element to find
+ text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the DOM).
+ text = select html content that allow to easily retrieve a css selector from it. The html element must be present in the html page.
+ text = the html tag element must contain an id, a class or any other tag that allow to identify this tag with css
+ text = The entry "element" must contain the outer html of the web element. The tag element MUST be present in the DOM.
+ text = If the tag element is identified by a class, the class must be unique. In this case, return the parent element
+ text = if the type is text, the outerHTML of the element whose trimmed innerText must exactly equal the text that match the description
  text = For each key:
     - If "status" = "success": copy the element AS IS, without any modification.
     - If "status" = "error": find a stable selector using the description and provided HTML, and replace ONLY the "element" field.
- text = for each entry of the "data" json given, add the visible text of the web element. The answer must be text only.
- text = if not found, fill the field with "unknown"
+
 
 [login]
 text = Go to the url {login_url}. Fill the username field with {username}
@@ -30,13 +31,12 @@ text = Analyze the html content of the page and identify the selectors related t
  text = - job_offer_title → title text of the job offer
  text = - job_offer_company → company name
  text = - job_offer_location → location
- text = Return ONLY a valid JSON object, exactly matching the structure provided in {output},
+ text = Return ONLY a valid JSON object, exactly matching the structure provided in {json},
  text = without extra text or comments.
 
 [info]
-text = Go to this url {job_offer_url}
- text = Use the previous instruction to fill this exact json and return a valid json
- text = {{"element_registry": {json}, "data": {{"job_offer_title": "example", "job_offer_location": "example", "job_offer_company": "example", "job_offer_salary": "example", "job_offer_contract": "example", "job_offer_description": "example",}}}}
+text = You are on a job offer page with a title, a location, description, salary, type of contract.
+ text = Use the previous instruction to fill this exact json {json} and return a valid json
 
 [apply]
 text = Go to the url {apply_url} and apply the job offer. Every information required can be found in the user json {user_info}.
@@ -61,7 +61,10 @@ text = Analyze the html content of the page and identify the selectors related t
  text = The element cannot contain spaces. Always return the full class from the HTML, including modifiers like --link if present
  text = Avoid random or dynamic classes (like "xyz-123"). If no stable CSS selector exists, use XPath expressions that rely on structure and stable attributes.
  text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
- text = return a string with the outer html of the tag element
+ text = The text required is always visible.
+ text = return a json with the following structure {{'status': 'success', 'element': tag_element}}
+ text = status is success or error, depending on if the operation fail
+ text = element is the outer html of the tag element
 
 [element_parse]
 text = Take this list of web element and determine which one fit the best to the description given below
