@@ -1,16 +1,8 @@
 import asyncio
-from functools import wraps
-from logging import Logger
 import aiohttp
-import asyncio
-import aiohttp
-import requests
 from requests.exceptions import ConnectionError as RequestsConnectionError
 from urllib3.exceptions import NewConnectionError, MaxRetryError
 from functools import wraps
-
-
-
 
 
 class AuxilimErrorManagement(Exception):
@@ -33,10 +25,22 @@ class AuxilimErrorManagement(Exception):
                 try:
                     return await func(self, *args, **kwargs)
                 except Exception as e:
-                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e)
-
+                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e, exc_info=True)
+                    return False
             return wrapper
+        return decorator
 
+    @staticmethod
+    def safe_web_get_text(action_name):
+        def decorator(func):
+            @wraps(func)
+            async def wrapper(self, *args,  **kwargs):
+                try:
+                    return await func(self, *args, **kwargs)
+                except Exception as e:
+                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e, exc_info=True)
+                    return "error"
+            return wrapper
         return decorator
 
     @staticmethod
@@ -85,7 +89,7 @@ class ElementNotFoundError(AuxilimErrorManagement):
     Envoie automatiquement les logs d'erreur au serveur via Auxilim API.
     """
 
-    def __init__(self, message: str, job_offer_id: str, log_file_path: str = None):
+    def __init__(self, message: str, element_registry: str, job_offer_id: str, log_file_path: str = None):
         super().__init__(message)
         self.message = message
         self.job_offer_id = job_offer_id
@@ -104,6 +108,7 @@ class ElementNotFoundError(AuxilimErrorManagement):
                 AuxilimErrorManagement.auxilim_api.send_error_logs(
                     file_path=log_file_path,
                     error_message=message,
+                    element_registry=element_registry,
                     job_offer_id=job_offer_id
                 )
                 AuxilimErrorManagement.logger.info(

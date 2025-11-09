@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import re
 import time
 from browser_use import Browser
@@ -9,11 +10,11 @@ from pydantic import BaseModel
 from typing import List, Optional, Any, Coroutine
 
 from node.core.auxilim_api import AuxilimApi
-from node.core.errors import AuxilimErrorManagement
+from node.core.errors import AuxilimErrorManagement, ElementNotFoundError
 from node.ia.ai_model_management import AiModelManagement
 from node.ia.browser_use_wrapper import BrowserUseWrapper
 from node.tools.json_registry import JsonRegistry
-from node.tools.tools import minify_html
+from node.tools.tools import minify_html, extract_job_id
 
 
 class Question(BaseModel):
@@ -33,22 +34,20 @@ class JobOfferList(BaseModel):
     job_offer: List[JobOffer]
 
 class WebNavigator:
-    def __init__(self, user_data_dir, headless, logger, ia_web_analyzer):
+    def __init__(self, user_data_dir, logger, ia_web_analyzer):
         """
         :param user_data_dir: folder for cookies storage
-        :param headless: if true the browser will show up, else regular browser windows open
         :param logger: instance of the logger
         :param ia_web_analyzer: instance of the ia web analyzer, to analyze the html content
         """
         self.user_data_dir = user_data_dir
-        self.headless = headless
         self.logger = logger
         self.json_registry = JsonRegistry()
         self.model_manager = AiModelManagement()
         self.auxilim_error_management = AuxilimErrorManagement()
         self.auxilim_api = AuxilimApi(self.logger)
         self.llm_model = self.model_manager.get_model()
-        self.browser_use_wrapper = BrowserUseWrapper(self.logger, self.headless, self.user_data_dir)
+        self.browser_use_wrapper = BrowserUseWrapper(self.logger, self.user_data_dir)
         self.ia_web_analyzer = ia_web_analyzer
         self.browser = None
         self.session = None
@@ -62,7 +61,7 @@ class WebNavigator:
     # ---------------------------------------
     async def start(self):
         # Start an instance of browser use browser
-        self.browser = Browser(user_data_dir=self.user_data_dir, headless=self.headless)
+        self.browser = Browser(user_data_dir=self.user_data_dir, headless=self.json_registry.get_node_config('headless'))
         await self.browser.start()
         self.page = await self.browser.get_current_page()
         self.logger.info("Browser started and page created successfully.")
@@ -131,6 +130,35 @@ class WebNavigator:
         if 0.3 < ratio < 0.7 and len(class_name) > 15:
             return True
         return False
+
+    @staticmethod
+    async def is_button_checked(element: Element) -> bool:
+        """
+        Vérifie si un bouton est déjà sélectionné, en se basant sur l'attribut aria-label="Sélectionné".
+        Retourne True si sélectionné, sinon False.
+        """
+        try:
+            object_id = await element._get_remote_object_id()
+            if not object_id:
+                raise RuntimeError("Impossible de récupérer l'objectId de l'élément")
+
+            result = await element._client.send.Runtime.callFunctionOn(
+                params={
+                    "functionDeclaration": """
+                        function() {
+                            const label = this.getAttribute('aria-label') || '';
+                            return label.toLowerCase().includes('sélectionné');
+                        }
+                    """,
+                    "objectId": object_id,
+                    "returnByValue": True,
+                },
+                session_id=element._session_id,
+            )
+
+            return bool(result.get("result", {}).get("value", False))
+        except Exception:
+            return False
 
     async def get_css_selector_from_element(self, element: "Element | Tag | str") -> str | None:
         """
@@ -293,76 +321,6 @@ class WebNavigator:
         except Exception:
             return ''
 
-    async def find_element_by_text_in_page(self, text_to_find: str) -> Optional[Tag]:
-        """
-        Recherche dans le DOM un élément visible contenant le texte fourni.
-        Priorise les éléments avec 'id' ou 'class' pour obtenir un sélecteur plus stable.
-
-        :param text_to_find: Le texte à rechercher dans la page
-        :return: Le tag BeautifulSoup correspondant ou None si non trouvé
-        """
-
-        def is_visible(tag: Tag) -> bool:
-            """Vérifie si un élément est visible et ignore les tags inutiles"""
-            if tag.name in ["script", "style", "meta", "head", "title", "link"]:
-                return False
-            text = tag.get_text(strip=True)
-            if not text:
-                return False
-            # Ignore le texte invisible (similaire à get_text)
-            hidden_keywords = ["visually-hidden", "sr-only"]
-            for cls in tag.get("class", []):
-                if cls in hidden_keywords:
-                    return False
-            return True
-
-        try:
-            # 1️⃣ Récupérer le HTML complet
-            html = await self.get_html()
-            if not html:
-                self.logger.warning("Impossible de récupérer le HTML de la page.")
-                return None
-
-            # 2️⃣ Parser le HTML
-            soup = BeautifulSoup(html, "html.parser")
-
-            # 3️⃣ Rechercher les candidats visibles avec id ou class
-            candidates = soup.find_all(
-                lambda tag: isinstance(tag, Tag)
-                            and is_visible(tag)
-                            and text_to_find in tag.get_text(strip=True)
-                            and (tag.get("id") or tag.get("class"))
-            )
-
-            # 4️⃣ Si aucun candidat avec id/class, fallback sur n’importe quel tag visible
-            if not candidates:
-                candidates = soup.find_all(
-                    lambda tag: isinstance(tag, Tag)
-                                and is_visible(tag)
-                                and text_to_find in tag.get_text(strip=True)
-                )
-
-            if not candidates:
-                self.logger.debug(f"Aucun élément trouvé pour le texte '{text_to_find}'")
-                return None
-
-            # 5️⃣ Prendre le tag le plus précis (pas un parent contenant le texte dans un enfant)
-            for candidate in candidates:
-                if not any(
-                        text_to_find in child.get_text(strip=True)
-                        for child in candidate.find_all(recursive=False) if isinstance(child, Tag)
-                ):
-                    self.logger.debug(f"Élément trouvé pour '{text_to_find}': <{candidate.name}>")
-                    return candidate
-
-            # Fallback si tous les candidats ont un enfant contenant le texte
-            self.logger.debug(f"Élément trouvé (fallback) pour '{text_to_find}': <{candidates[0].name}>")
-            return candidates[0]
-
-        except Exception as e:
-            self.logger.error(f"Erreur lors de la recherche de l'élément par texte: {e}")
-            return None
-
     async def determine_element_from_list_with_ia(self, elements: list[Element], element_registry: dict) -> Element | None:
         """This method will determine which element is the most probable from a list"""
         html_content_element = [await self.get_outer_html_from_element(element) for element in elements]
@@ -445,36 +403,36 @@ class WebNavigator:
 
         return selector
 
-    async def separate_question_from_answer_field(self, element: Element, job_board: str, question_type: str) -> tuple[Any, Any]:
+    async def separate_question_from_answer_field(self, element: Element, job_board: str, question_type: str, index: int) -> tuple[Any, Any]:
         """This method will take the element and separate the question to the answer field"""
         if question_type == "text":
-            text_question_element = self.json_registry.get_element(job_board, "apply", "text_question")
-            text = text_question_element.get("element").get("text")
-            answer_field = text_question_element.get("element").get("answer_field")
-            text_question_selector = await self.get_child_element_css_selector(element, text)
-            answer_field_question_selector = await self.get_child_element_css_selector(text_question_element, answer_field)
-            text_elements = await self.page.get_elements_by_css_selector(text_question_selector)
-            answer_elements = await self.page.get_elements_by_css_selector(answer_field_question_selector)
-            return {text_elements[0], answer_elements[0]}
+            question_element = self.json_registry.get_element(job_board, "apply", "text_question")
         elif question_type == "button":
-            text_question_element = self.json_registry.get_element(job_board, "apply", "button_question")
-            text = text_question_element.get("element").get("text")
-            answer_field = text_question_element.get("element").get("answer_field")
-            text_question_selector = await self.get_child_element_css_selector(text_question_element, text)
-            answer_field_question_selector = await self.get_child_element_css_selector(text_question_element,answer_field)
-            text_elements = await self.page.get_elements_by_css_selector(text_question_selector)
-            answer_elements = await self.page.get_elements_by_css_selector(answer_field_question_selector)
+            question_element = self.json_registry.get_element(job_board, "apply", "button_question")
         elif question_type == "select":
-            text_question_element = self.json_registry.get_element(job_board, "apply", "select_question")
-            text = text_question_element.get("element").get("text")
-            answer_field = text_question_element.get("element").get("answer_field")
-            text_question_selector = await self.get_child_element_css_selector(element, text)
-            answer_field_question_selector = await self.get_child_element_css_selector(element, answer_field)
-            text_elements = await self.page.get_elements_by_css_selector(text_question_selector)
-            answer_elements = await self.page.get_elements_by_css_selector(answer_field_question_selector)
-            return text_elements[0], answer_elements[0]
+            question_element = self.json_registry.get_element(job_board, "apply", "select_question")
         else:
-            return {None, None}
+            return None, None
+
+        # Get the type of tag for text and answer field
+        text = question_element.get("element").get("text")
+        answer_field = question_element.get("element").get("answer_field")
+
+        # Get the selector for the element
+        text_question_selector = await self.get_child_element_css_selector(element, text)
+        answer_field_question_selector = await self.get_child_element_css_selector(element, answer_field)
+
+        # get the element
+        text_elements = await self.page.get_elements_by_css_selector(text_question_selector)
+        answer_elements = await self.page.get_elements_by_css_selector(answer_field_question_selector)
+
+        # Since the selector can lead to multiple identical elements, using the index to know the right one
+        if len(text_elements) == 1 and len(answer_elements) == 1:
+            return  text_elements[0], answer_elements[0]
+        elif len(text_elements) != 1 and len(answer_elements) == 1:
+            return text_elements[index], answer_elements[0]
+        else:
+            return text_elements[index], answer_elements[index]
 
     async def get_question_type_from_element(self, element: Element) -> str:
         try:
@@ -682,8 +640,8 @@ class WebNavigator:
             self.logger.debug("The new selector found is not trusted. analyze_specific_element fail to find the element")
             return None
 
-    async def use_ia_web_analyzer_to_find_element(self, element_registry: dict) -> Element | None:
-        """Use the ia web analyzer to find element"""
+    async def use_ia_web_analyzer_to_find_element(self, element_registry: dict, element_format: str) -> Element |list[Element]| None:
+        """Use the ia web analyzer to find element. The format is either element or list"""
 
         # Find the main element
         main_element = await self.page.get_elements_by_css_selector(element_registry.get("main_element"))
@@ -694,16 +652,28 @@ class WebNavigator:
         self.logger.debug("A new tag element has been found with analyze_specific_element: {}".format(tag_element_data))
         css_selector = await self.get_css_selector_from_element(tag_element_data.get("element"))
         element = await self.page.get_elements_by_css_selector(css_selector)
-        if len(element) != 1:
-            raise ValueError("The ia web analyzer cannot find only one element")
-        if await self.get_element_probability(element[0], element_registry):
-            self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
-            self.json_registry.set_status_registry(element_registry.get("key"), "success")
-            self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
-            return element
+        if element_format == "str":
+            # The requirement element should be unique
+            if len(element) != 1:
+                raise ValueError("The ia web analyzer cannot find only one element")
+            if await self.get_element_probability(element[0], element_registry):
+                self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
+                self.json_registry.set_status_registry(element_registry.get("key"), "success")
+                self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
+                return element
+            else:
+                self.logger.debug("The new selector found is not trusted. analyze_specific_element fail to find the element.")
+                return None
         else:
-            self.logger.debug("The new selector found is not trusted. analyze_specific_element fail to find the element")
-            return None
+            # The requirement element should be a list of element
+            if await self.get_element_probability(element[0], element_registry):
+                self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
+                self.json_registry.set_status_registry(element_registry.get("key"), "success")
+                self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
+                return element
+            else:
+                self.logger.debug("The new selector list found is not trusted. analyze_specific_element fail to find the elements.")
+                return None
 
     async def get_element(self, element_registry: dict) -> Element | None:
         """Try to find a browser_use element, first with css selector, then with ia"""
@@ -727,21 +697,24 @@ class WebNavigator:
         # The selectors will use get_element_by_prompt that require ia usage
         element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
         if element:
-            if self.get_element_probability(element, element_registry):
+            if await self.get_element_probability(element, element_registry):
                 selector = await self.get_css_selector_from_element(element)
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), selector)
-                self.json_registry.set_element_registry_from_step(element_registry.get("status"), "success")
+                self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with get_element_by_prompt: {}".format(selector))
                 return element
             else:
                 self.logger.debug("The new selector found is not trusted. get_element_by_prompt fail to find the element")
 
-
-        analyzer_element = await self.use_ia_web_analyzer_to_find_element(element_registry)
+        analyzer_element = await self.use_ia_web_analyzer_to_find_element(element_registry, "str")
         if analyzer_element:
             return analyzer_element
-
-        #browser_element = self.use_browser_use_to_find_element(element_registry)
+        else:
+            # There is no options to found the element, sending an error message to the server to solve it manually
+            raise ElementNotFoundError("No Element found in get_element",
+                                       element_registry.get("key"),
+                                       extract_job_id(self.page.get_url),
+                                       os.path.join('logs', 'auxilim_node.log'))
 
     async def get_elements(self, element_registry: dict) -> List[Element] | None:
         """Find a list of browser_use elements, with css selector or with ia"""
@@ -758,38 +731,25 @@ class WebNavigator:
         # The selectors will use get_element_by_prompt that require ia usage
         element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
         if element:
-            if self.get_element_probability(element, element_registry):
+            if await self.get_element_probability(element, element_registry):
                 css_selector = await self.get_css_selector_from_element(element)
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
-                self.json_registry.set_element_registry_from_step(element_registry.get("status"), "success")
+                self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with get_element_by_prompt: {}".format(css_selector))
                 return await self.page.get_elements_by_css_selector(css_selector)
             else:
                 self.logger.debug(
                     "The new selector found is not trusted. get_element_by_prompt fail to find the element")
 
-        # Analyze the html content to get the tag of the element
-        html_content = await self.get_html()
-        mini_content = minify_html(html_content)
-        tag_element = self.ia_web_analyzer.analyze_specific_element(element_registry.get("description"), mini_content)
-        self.logger.debug("A new tag element has been created with analyze_specific_element: {}".format(tag_element))
-        css_selector = await self.get_css_selector_from_element(tag_element)
-        element = await self.page.get_elements_by_css_selector(css_selector)
-        if element and self.get_element_probability(element, element_registry):
-            self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
-            self.json_registry.set_element_registry_from_step(element_registry.get("status"), "success")
-            self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
-            return element
+        analyzer_element = await self.use_ia_web_analyzer_to_find_element(element_registry, "list")
+        if analyzer_element:
+            return analyzer_element
         else:
-            self.logger.debug(
-                "The new selector found is not trusted. analyze_specific_element fail to find the element")
-
-        # Use browser_use directly to get the missing element
-        element = await self.use_browser_use_to_find_element(element_registry)
-        if element:
-            return element
-        else:
-            return None
+            # There is no options to found the element, sending an error message to the server to solve it manually
+            raise ElementNotFoundError("No Element found in get_elements",
+                                       element_registry.get("key"),
+                                       extract_job_id(self.page.get_url),
+                                       os.path.join('logs', 'auxilim_node.log'))
 
     async def extract_questions_content(self) -> list:
         prompt = "Extract all form questions from the page, including the question text, type (text, radio, checkbox, select), and options if applicable."
@@ -834,7 +794,7 @@ class WebNavigator:
             self.logger.error(f"Impossible de cliquer : {element_registry.get('element')} non trouvé.")
             return False
 
-    @AuxilimErrorManagement.safe_web_action("get_text")
+    @AuxilimErrorManagement.safe_web_get_text("get_text")
     async def get_text(self, element_registry: dict = None, element: Element = None) -> str:
         """Get the text of a browser_use element using javascript"""
         # Find the element from element_registry
@@ -906,14 +866,27 @@ class WebNavigator:
             return False
 
     @AuxilimErrorManagement.safe_web_action("fill_button")
-    async def fill_button(self, value: str, element_registry: dict = None, element: Element = None) -> bool:
+    async def fill_button(self, element_registry: dict = None, element: Element = None) -> bool:
         """Fill a button in a browser_use element"""
         if not element and element_registry:
             element = await self.get_element(element_registry)
         if element:
-            await element.fill(value)
-            self.logger.debug("Success to fill the button.")
-            return True
+            # Check if the element is already checked
+            if await self.is_button_checked(element):
+                self.logger.debug("The button is already enabled")
+                return True
+            else:
+                self.logger.debug("The element is not enabled. It will receive a click.")
+                button_tag = await self.get_child_element_css_selector(element, "button")
+                button_element = await self.page.get_elements_by_css_selector(button_tag)
+                if len(button_element) != 1:
+                    self.logger.error(f"There is multiple button is the element, unable to fill the button.")
+                    return False
+                else:
+                    button_element = button_element[0]
+                    await button_element.click()
+                    self.logger.debug("Success to fill the button.")
+                    return True
         else:
             self.logger.error(f"Unable to fill the button. The element has not been found.")
             return False

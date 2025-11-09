@@ -98,11 +98,12 @@ class AuxilimApi:
             return requests.post(self.auxilim_base_url + "upload_node_log_file", files=files, params=parameter, timeout=5)
 
     @AuxilimErrorManagement.safe_api_action("send_error_logs")
-    def send_error_logs(self, file_path, error_message, job_offer_id):
+    def send_error_logs(self, file_path, error_message, element_registry, job_offer_id):
         # This function will send the logs to the server
         with open(file_path, "rb") as file:
             files = {'file': file}
             parameter = {'errorMessage': error_message,
+                         'element_registry': element_registry,
                          'jobOfferId': job_offer_id}
             return requests.post(self.auxilim_base_url + "upload_node_log_file", files=files, params=parameter, timeout=5)
 

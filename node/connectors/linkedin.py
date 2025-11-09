@@ -6,6 +6,8 @@ from node.core.web_navigator import WebNavigator, PageQuestions, JobOffer
 from typing import Optional, Dict, Any
 import functools
 
+from node.tools.tools import extract_job_id
+
 
 def logged(func):
     @functools.wraps(func)
@@ -28,7 +30,7 @@ class LinkedinConnector:
         self.browser_use_agent = browser_use_agent
         self.ai_web_analyzer = ai_web_analyzer
         self.web_navigator = web_navigator
-        self.resume_path = None
+        self.resume_path = "node/resume/sample.pdf"
         self.logger = logger
         self.browser = None
         self.apply_format = None
@@ -114,16 +116,6 @@ class LinkedinConnector:
         no_job_message_element = self.json_registry.get_element(self.site, "search", "no_offer_found")
         return await self.web_navigator.get_text(element_registry=no_job_message_element) != ""
 
-    @staticmethod
-    def extract_job_id(url: str) -> str | None | Any:
-        """
-        Extrait l'ID de l'offre depuis une URL du type '/jobs/view/<job_id>/...'
-        """
-        match = re.search(r"/jobs/view/(\d+)/", url)
-        if match:
-            return match.group(1)
-        return None
-
     async def parse_jobs(self) -> Optional[list[Dict]]:
         job_offer_grid_element = self.json_registry.get_element(self.site, "search", "job_offer_grid")
         job_offers_list = await self.web_navigator.get_elements(job_offer_grid_element)
@@ -151,7 +143,7 @@ class LinkedinConnector:
     def get_search_job_advert_from_extracted_content(self, job_offer: JobOffer) -> Optional[Dict]:
         # This method will extract the job offer from a content extract with ia
         return {
-            "id": self.extract_job_id(job_offer.href),
+            "id": extract_job_id(job_offer.href),
             "title": job_offer.title,
             "location": job_offer.location,
         }
@@ -162,7 +154,7 @@ class LinkedinConnector:
         title_element = self.json_registry.get_element(self.site, "search", "search_title")
         location_element = self.json_registry.get_element(self.site, "search", "search_location")
 
-        job_offer_id = self.extract_job_id(await self.web_navigator.get_text(id_element, job_offer))
+        job_offer_id = extract_job_id(await self.web_navigator.get_text(id_element, job_offer))
         search_title = await self.web_navigator.get_text(title_element, job_offer)
         search_location = await self.web_navigator.get_text(location_element, job_offer)
 
@@ -184,12 +176,14 @@ class LinkedinConnector:
         country_element = self.json_registry.get_element(self.site, "apply", "country_dropdown")
         await self.web_navigator.fill_select(country_element, country)
 
-    async def fill_phone_number_field(self, phone_number):
+    async def fill_phone_number_field(self, phone_number) -> bool:
         # Fill phone number field during apply process
         phone_element = self.json_registry.get_element(self.site, "apply", "phone_input")
         current_phone_number = await self.web_navigator.get_text(phone_element)
         if current_phone_number != phone_number:
-            await self.web_navigator.fill_text(phone_number, element_registry=phone_element)
+            return await self.web_navigator.fill_text(phone_number, element_registry=phone_element)
+        else:
+            return True
 
     async def click_next_button(self) -> bool:
         # Click confirm/next/send button depending on step
@@ -214,20 +208,27 @@ class LinkedinConnector:
     async def complete_resume_step(self) -> bool:
         # Ensure the correct resume is uploaded
         resume_list = await self.collect_resume_proposition()
+        fill_button_result = False
         if len(resume_list) > 0:
             for resume in resume_list:
                 # Checking if the resume name is in the text
                 if os.path.basename(self.resume_path) in await self.web_navigator.get_text(element=resume):
-                    await self.web_navigator.fill_button(element=resume)
-                    self.logger.debug("Success to find and select the right resume")
-                    return True
+                    fill_button_result = await self.web_navigator.fill_button(element=resume)
+                    break
 
-        if os.path.exists(self.resume_path):
-            await self.upload_resume(self.resume_path)
-            self.logger.debug("Resume uploaded.")
+        if not fill_button_result:
+            # There is no resume yet uploaded
+            if os.path.exists(os.path.join(os.getcwd(), self.resume_path)):
+                await self.upload_resume(self.resume_path)
+                self.logger.debug("Resume uploaded.")
+            else:
+                self.logger.debug("Unable to find the resume file.")
+                raise ValueError("Impossible de trouver le CV avec ce nom: ".format(os.path.basename(self.resume_path)))
+
+        next_button_result = await self.click_next_button()
+        if fill_button_result and next_button_result:
             return True
         else:
-            self.logger.debug("Unable to find the resume file.")
             return False
 
     async def get_questions(self) -> list[Element]:
@@ -246,11 +247,12 @@ class LinkedinConnector:
             answer_missing = False
             answer_error = False
 
+            index = 0
             for global_question in question_list:
                 question_type = await self.web_navigator.get_question_type_from_element(global_question)
 
                 # The question and the answer field must be separated before start to collect the information on the question
-                text_question_element, answer_field_element = await self.web_navigator.separate_question_from_answer_field(global_question, "linkedin", question_type)
+                text_question_element, answer_field_element = await self.web_navigator.separate_question_from_answer_field(global_question, "linkedin", question_type, index)
                 question_text = await self.web_navigator.get_text(element=text_question_element)
 
                 if question_type == "button" or question_type == "checkbox" or question_type == "select":
@@ -282,6 +284,8 @@ class LinkedinConnector:
                         await self.web_navigator.fill_checkbox(answer_field_element, user_answer)
                 else:
                     answer_missing = True
+
+                index += 1
 
             if answer_error:
                 return "error"
@@ -322,13 +326,19 @@ class LinkedinConnector:
     async def complete_appliance_process_basic_step(self):
         #await self.fill_mail_field(self.json_registry.get_user_info("mail"))
         #await self.fill_country_field(self.json_registry.get_user_info('country'))
-        await self.fill_phone_number_field(self.json_registry.get_user_info('phone_number'))
+        phone_action_result = await self.fill_phone_number_field(self.json_registry.get_user_info('phone_number'))
+        next_button_result = await self.click_next_button()
+        if phone_action_result and next_button_result:
+            return True
+        else:
+            return False
 
     async def define_apply_step(self) -> str:
         # This method will determine the apply step and the format of the apply
         # Get the title of the step
         title_element = self.json_registry.get_element(self.site, "apply", "step_title")
         title = await self.web_navigator.get_text(element_registry=title_element)
+        self.logger.debug("The title of the apply step is: {}".format(title))
 
         # If the button to send the appliance is directly available, this is a short format apply
         next_button = self.json_registry.get_element(self.site, "apply", "next_button")
@@ -426,7 +436,9 @@ class LinkedinConnector:
                         self.logger.error("Unable to complete the job offer (short apply).")
                         return "Impossible d'envoyer la candidature"
                 case "Coordonnées":
-                    if not await self.complete_appliance_process_basic_step():
+                    if await self.complete_appliance_process_basic_step():
+                        self.logger.debug("Success to validate the basic step.")
+                    else:
                         return "Impossible de valider la partie avec les informations de base"
                 case "CV":
                     if not await self.complete_resume_step():
@@ -448,5 +460,5 @@ class LinkedinConnector:
                     else:
                         return "Succès du processus d'envoi de candidature"
                 case _:
-                    # This situations means the selector for define_apply_step is not right
+                    # These situations means the selector for define_apply_step is not right
                     return "Un problème s'est produite dans define_apply_step. Step:" + step

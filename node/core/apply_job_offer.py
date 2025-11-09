@@ -134,7 +134,7 @@ class ApplyJobOffer:
         else:
             return "The job board is not supported."
 
-    async def apply_job_offer_entry_point(self) -> str:
+    async def apply_job_offer_entry_point(self, job_offer_id: str = None) -> str:
         # This function will ask the server job offers to apply, apply them using the woob modules and return the
         # results to the server. if there is non-technical issue in the process, the return "send_logs" will be true
 
@@ -150,6 +150,7 @@ class ApplyJobOffer:
         # The list of job_offer_appliance_instruction will be concatenated
         for job_offer_appliance_instruction in job_offer_appliance_instruction_list:
             # Checking that the connexion status to the job board is ok before starting to apply job offers
+            self.logger.debug("Start to apply this job offer: " + job_offer_appliance_instruction.get('id'))
             job_board_identification_status = self.define_job_board_identification_status(job_offer_appliance_instruction.get("job_board"))
             if job_board_identification_status == "impossible":
                 return ""

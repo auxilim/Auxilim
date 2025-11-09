@@ -1,9 +1,11 @@
 import hashlib
 import os
+import re
 import sys
 
 from bs4 import BeautifulSoup
-from typing import Tuple, Optional
+from typing import Tuple, Optional, Any
+
 
 def zipdir(path, ziph):
     # ziph is zipfile handle
@@ -92,6 +94,16 @@ def split_selector_attribute(s: str) -> Tuple[str, Optional[str]]:
         selector, attribute = s.split("@", 1)  # on coupe seulement au premier '@'
         return selector.strip(), attribute.strip()
     return s.strip(), None
+
+
+def extract_job_id(url: str) -> str | None | Any:
+    """
+    Extrait l'ID de l'offre depuis une URL du type '/jobs/view/<job_id>/...'
+    """
+    match = re.search(r"/jobs/view/(\d+)/", url)
+    if match:
+        return match.group(1)
+    return None
 
 """@classmethod
     si = subprocess.STARTUPINFO()

@@ -147,26 +147,29 @@ class JsonRegistry:
 
         return None
 
+    def get_global_user_info_job_board_identification(self):
+        return self.user_info_data.get("elements_registry").get("job_board_identification", {})
+
     def get_user_info_job_board_identification(self, job_board: str, key: str) -> Optional[str]:
         return self.user_info_data.get("elements_registry").get("job_board_identification", {}).get(job_board).get(key, {})
 
     def set_user_info_job_board_identification(self, job_board: str, key: str, value: str):
-        self.user_info_data["job_board_identification"][job_board][key] = value
+        self.user_info_data["user_info"]["job_board_identification"][job_board][key] = value
         self._save(self.user_info_path, self.user_info_data)
 
     def add_user_info_job_board_identification(self, job_board: str):
-        self.user_info_data["job_board_identification"].setdefault(job_board, {
+        self.user_info_data["user_info"]["job_board_identification"].setdefault(job_board, {
             "login": "",
             "password": "",
             "otp": "",
             "resume_path": ""
         })
 
-    def get_node_config(self, key: str) -> str:
+    def get_node_config(self, key: str) -> str|bool:
         """Retrieve selectors for a specific job board workflow step"""
         return self.node_config_data.get("node_config").get(key)
 
-    def set_node_config(self, key: str, value: str):
+    def set_node_config(self, key: str, value: str|bool):
         """Set/update selectors for a specific job board workflow step"""
         self.node_config_data["node_config"][key] = value
         self._save(self.node_config_path, self.node_config_data)
