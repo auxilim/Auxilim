@@ -177,7 +177,7 @@ class JsonRegistry:
     def get_global_questions(self):
         return self.questions_data.get("questions")
 
-    def add_question(self, text: str, qtype: str, answer_proposition: str, user_answer: str = "none"):
+    def add_question(self, text: str, qtype: str, answer_proposition: str, user_answer: str = "none") -> str:
         """Add a new question with an auto-incremented key (q_N). Returns the question key."""
         questions: Dict[str, dict] = self.questions_data["questions"]
 
@@ -185,7 +185,7 @@ class JsonRegistry:
         # Uncomment si tu veux empêcher les doublons :
         for k, q in questions.items():
             if q.get("text") == text:
-                return
+                return q.get("key")
 
         # Trouver le prochain index libre en analysant les clés existantes q_<N>
         max_index = -1
@@ -207,6 +207,7 @@ class JsonRegistry:
             "user_answer": user_answer
         }
         self._save(self.questions_path, self.questions_data)
+        return new_key
 
     def get_unanswered_questions(self) -> list[dict]:
         """Retourne une liste de dict des questions sans réponse"""

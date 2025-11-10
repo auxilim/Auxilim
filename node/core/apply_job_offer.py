@@ -106,6 +106,40 @@ class ApplyJobOffer:
 
         return keep_going
 
+    def synchronize_job_offer_missing_question(self):
+        """
+        Synchronise les offres d'emploi en statut 'W' avec les questions du fichier questions.json.
+        - Si toutes les questions manquantes ont désormais une réponse (user_answer != "none"),
+          alors l'offre passe en statut 'O' et missing_question devient NULL.
+        """
+
+        # 1️⃣ Récupérer toutes les offres avec status = 'W'
+        waiting_offers = self.job_offer_db.get_waiting_status_offer()
+        self.logger.debug('This is the size of the list of job offers in waiting status: {}'.format(waiting_offers))
+
+        for job_offer in waiting_offers:
+            missing_questions = job_offer.get("missing_question").split(";")
+
+            # 3️⃣ Vérifier si toutes ont une réponse
+            for q_key in missing_questions:
+                q_key = q_key.strip()
+                if not q_key:
+                    continue
+
+                question_data = self.json_registry.questions_data.get("questions", {}).get(q_key)
+                if not question_data:
+                    break
+
+                user_answer = question_data.get("user_answer", "none")
+                if user_answer != "none" or user_answer is not None:
+                    self.job_offer_db.remove_offer_missing_question(job_offer.get("id"), q_key)
+                    break
+
+            # Checking if there is any more element in missing_question
+            if not self.job_offer_db.get_offer_missing_questions(job_offer.get("id")):
+                # Set the job offer to O status
+                self.job_offer_db.update_offer_status(job_offer.get("id"), "O")
+
     def handle_job_offer_info(self, job_offer: dict, job_board: str):
         # This method will check if the offer is valid and register in database
         if self.json_registry.get_user_info("status") != "local":
@@ -137,6 +171,9 @@ class ApplyJobOffer:
     async def apply_job_offer_entry_point(self, job_offer_id: str = None) -> str:
         # This function will ask the server job offers to apply, apply them using the woob modules and return the
         # results to the server. if there is non-technical issue in the process, the return "send_logs" will be true
+
+        # Check if some missing question has been answered and the job offer can be applied again
+        self.synchronize_job_offer_missing_question()
 
         # Get the search offers to apply
         job_offer_appliance_instruction_list = self.get_search_offer_to_apply(self.json_registry.get_node_config("id"))

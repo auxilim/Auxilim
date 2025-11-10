@@ -1,6 +1,6 @@
 import os
 from dotenv import load_dotenv
-from browser_use.llm import ChatOpenAI, ChatBrowserUse
+from browser_use.llm import ChatOpenAI
 from openai import OpenAI
 
 load_dotenv()
@@ -15,9 +15,6 @@ class AiModelManagement:
         self.api_key = os.getenv("OPENAI_API_KEY")
         self.model_name = os.getenv("OPENAI_MODEL")
 
-        if not self.api_key or not self.model_name:
-            raise ValueError("❌ OPENAI_API_KEY et OPENAI_MODEL doivent être définis dans le fichier .env")
-
         self.model = self._initialize_model()
         self.chat_model = self._initialize_ai_chat()
 
@@ -25,25 +22,27 @@ class AiModelManagement:
         if self.provider == "openai":
             return ChatOpenAI(model=self.model_name, api_key=self.api_key)
         elif self.provider == "auxilim":
-            # Version LangChain
             return  ChatOpenAI(
                 model="mistral:7b-instruct-q4_K_M",
                 base_url="http://api.auxilim.fr:11434/v1",
                 api_key="ollama",
             )
         elif self.provider == "local":
-            # Version LangChain
             return  ChatOpenAI(
                 model="mistral:7b-instruct-q4_K_M",
                 base_url="http://localhost:11434/v1",
                 api_key="ollama",
             )
+        elif self.provider == "none":
+            return None
         else:
             raise ValueError(f"❌ Fournisseur non supporté : {self.provider}")
 
     def _initialize_ai_chat(self):
         if self.provider == "openai":
             return OpenAI(api_key=self.api_key)
+        elif self.provider == "none":
+            return None
         else:
             raise ValueError(f"❌ Fournisseur non supporté : {self.provider}")
 

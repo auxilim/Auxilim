@@ -1,6 +1,9 @@
 import os.path
 import re
 from browser_use.actor import Element
+
+from node.core.errors import UserError
+from node.tools.job_offer_db import JobOfferDB
 from node.tools.json_registry import JsonRegistry
 from node.core.web_navigator import WebNavigator, PageQuestions, JobOffer
 from typing import Optional, Dict, Any
@@ -27,6 +30,7 @@ class LinkedinConnector:
 
     def __init__(self, web_navigator, browser_use_agent, ai_web_analyzer, logger):
         self.json_registry = JsonRegistry()
+        self.job_offer_db = JobOfferDB()
         self.browser_use_agent = browser_use_agent
         self.ai_web_analyzer = ai_web_analyzer
         self.web_navigator = web_navigator
@@ -223,7 +227,7 @@ class LinkedinConnector:
                 self.logger.debug("Resume uploaded.")
             else:
                 self.logger.debug("Unable to find the resume file.")
-                raise ValueError("Impossible de trouver le CV avec ce nom: ".format(os.path.basename(self.resume_path)))
+                raise UserError.missing_cv(self.resume_path)
 
         next_button_result = await self.click_next_button()
         if fill_button_result and next_button_result:
@@ -240,7 +244,7 @@ class LinkedinConnector:
             self.logger.debug("There has been an error while getting questions: " + str(e))
             return []
 
-    async def fill_questions(self) -> str:
+    async def fill_questions(self, job_offer_id: str) -> str:
         # Iterate over questions and fill them according to stored answers
         try:
             question_list = await self.get_questions()
@@ -268,7 +272,12 @@ class LinkedinConnector:
 
                 if user_answer == "none":
                     self.logger.debug("Missing answer for this question {}, it will be added to the question database if not exist.".format(question_text))
-                    self.json_registry.add_question(question_text, question_type, answer_proposition)
+                    # Adding the questions to the database
+                    question_key = self.json_registry.add_question(question_text, question_type, answer_proposition)
+
+                    # Adding the question id to the missing_question field of the job offer
+                    self.job_offer_db.add_offer_missing_questions(job_offer_id, question_key)
+
                     answer_missing = True
                 elif user_answer != "None":
                     # For every question, the element that contains the answer field must be located before interact with it
@@ -444,7 +453,7 @@ class LinkedinConnector:
                     if not await self.complete_resume_step():
                         return "Impossible de cliquer sur le bouton pour confirmer la partie CV"
                 case "Questions supplémentaires":
-                    fill_question_output = await self.fill_questions()
+                    fill_question_output = await self.fill_questions(job_offer_id)
                     if fill_question_output == 'success':
                         self.logger.debug("Success to complete the question step")
                     elif fill_question_output == 'missing':

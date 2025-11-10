@@ -95,10 +95,6 @@ class ElementNotFoundError(AuxilimErrorManagement):
         self.job_offer_id = job_offer_id
         self.log_file_path = log_file_path
 
-        # Vérification que logger et API sont bien configurés
-        if not AuxilimErrorManagement.logger or not AuxilimErrorManagement.auxilim_api:
-            raise RuntimeError("Logger ou Auxilim API non initialisé dans AuxilimErrorManagement.")
-
         # Log local
         AuxilimErrorManagement.logger.error(f"[ElementNotFoundError] JobOfferID={job_offer_id} → {message}")
 
@@ -118,3 +114,23 @@ class ElementNotFoundError(AuxilimErrorManagement):
                 AuxilimErrorManagement.logger.error(
                     f"Impossible d’envoyer les logs pour l’offre {job_offer_id} : {e}"
                 )
+
+
+class UserError(AuxilimErrorManagement):
+    """Erreurs spécifiques liées aux utilisateurs."""
+
+    @classmethod
+    def missing_cv(cls, resume_path: str):
+        """
+        Erreur levée quand un utilisateur n'a pas de CV.
+        """
+        return cls("Le CV {} n'est pas présent dans le dossier resume. Veuillez l'ajouter pour continuer".format(resume_path))
+
+    @classmethod
+    def duplicate_cv(cls, resume_path: str):
+        """
+        Erreur levée quand un CV avec le même nom existe déjà.
+        """
+        return cls("Un CV nommé {} existe déjà. Veuillez choisir un autre nom.".format(resume_path))
+
+

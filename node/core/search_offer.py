@@ -51,13 +51,14 @@ class SearchOffer:
 
         return expired_ids
 
-    def job_list_synchronisation(self, job_list, job_board) -> int:
+    def job_list_synchronisation(self, job_list: list, job_board: str, search_profile: dict) -> int:
         # Start the woob modules to search the job offers
         job_offer_count = 0
         for job in job_list:
             # Check if the required information for this job offer has been found
             job["job_board"] = job_board
             job["status"] = "O"
+            job["search_profile_id"] = search_profile.get("id")
             if self.check_job_offer_validity(job):
                 self.job_offer_db.add_offer(job)
                 job_offer_count = job_offer_count + 1
@@ -90,30 +91,25 @@ class SearchOffer:
 
         return self.job_list_synchronisation(linkedin_job_list, "linkedin")
 
-    async def start_linkedin_search(self, title=None, location=None, radius=None, contract=None, search_profile=None):
+    async def start_linkedin_search(self, title: str, location: str, search_profile: dict, radius=None, contract=None):
         # This method will start the LinkedIn search modules, either with specific terms or search profile
         """if search_profile is not None:
             results = await self.start_auxilim_linkedin_search(search_profile=search_profile)
         else:
             results = await self.start_auxilim_linkedin_search(title=title, location=location, radius=radius, contract=contract, search_profile=None)"""
-        results = 0
-        if search_profile is not None:
-            jobspy_search_module = JobSpySearchOffer(self.logger, search_profile)
-            job_list = jobspy_search_module.job_spy_search_offer("linkedin")
-            self.job_list_synchronisation(job_list, "linkedin")
-        else:
-            jobspy_search_module = JobSpySearchOffer(self.logger, title=title, location=location, radius=radius)
-            job_list = jobspy_search_module.job_spy_search_offer("linkedin")
-            self.job_list_synchronisation(job_list, "linkedin")
+        jobspy_search_module = JobSpySearchOffer(self.logger, title=title, location=location, radius=radius)
+        job_list = jobspy_search_module.job_spy_search_offer("linkedin")
+        self.job_list_synchronisation(job_list, "linkedin", search_profile)
 
-    async def search_offer_entry_point(self, title: str = None, location: str = None, radius: str = None, contract: str = None):
+    async def search_offer_entry_point(self, title: str = None, location: str = None, search_profile_id: str = None, radius: str = None, contract: str = None):
         """
         This function will check the user_info json to get the search profiles, search job offers on various job boards
         and save them in local database
          """
         if title is not None:
             self.logger.debug('Start the specific terms search module')
-            await self.start_linkedin_search(title=title, location=location, radius=radius, contract=contract)
+            search_profile = self.json_registry.get_search_profile(search_profile_id)
+            await self.start_linkedin_search(title, location, search_profile, radius, contract, )
         else:
             self.logger.debug('Start of the generic search module')
 
@@ -124,7 +120,8 @@ class SearchOffer:
                 search_profile = self.json_registry.get_search_profile(open_search_profile_id)
                 self.logger.debug("Start to process this search profile: " + str(self.json_registry.get_search_profile(open_search_profile_id)))
 
-                await self.start_linkedin_search(search_profile=search_profile)
+                await self.start_linkedin_search(search_profile.get("title"), search_profile.get("location"),
+                                                 search_profile, search_profile.get("radius"), search_profile.get("contract"))
 
                 # Update the search profile check date
                 search_profile["check_date"] = date.today().strftime("%Y-%m-%d")

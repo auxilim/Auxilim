@@ -125,8 +125,9 @@ class Launcher:
         if action == "search":
             title = parameters[0]
             location = parameters[1]
-            search_params = ast.literal_eval(parameters[2])
-            await cls.search_offer.search_offer_entry_point(title, location, search_params.get("radius"), search_params.get("contract"))
+            search_profile_id = parameters[2]
+            search_params = ast.literal_eval(parameters[3])
+            await cls.search_offer.search_offer_entry_point(title, location, search_profile_id, search_params.get("radius"), search_params.get("contract"))
         elif action == "apply":
             job_offer_id = parameters[0]
             await cls.apply_job_offer.apply_job_offer_entry_point(job_offer_id)
@@ -303,6 +304,7 @@ class Launcher:
                 "status": "O",
                 "check_date": "0"
             })
+
         elif user_choice == "m":
             user_choice = input("Id du profil: ")
             old_profile = cls.json_registry.get_search_profile(user_choice)
@@ -418,12 +420,12 @@ class Launcher:
 
     @classmethod
     def check_format_search_command_line(cls, argv):
-        if len(argv) < 3:
-            print('Il faut au moins les 2 termes de recherche principaux (titre et lieu de la recherche)')
+        if len(argv) < 5:
+            print("Il faut au moins les 2 termes de recherche principaux (titre et lieu de la recherche) et l'id du profil")
             return False
-        elif argv[4] is not None:
+        elif argv[5] is not None:
             try:
-                value = ast.literal_eval(argv[4])
+                value = ast.literal_eval(argv[5])
                 if not isinstance(value, dict):
                     print("Le format des options avancées n'est pas correct")
                     return False
@@ -437,8 +439,8 @@ class Launcher:
 
     @classmethod
     def check_format_apply_command_line(cls, argv):
-        if len(argv) < 2:
-            print("Il faut au moins l'id de l'offre d'emploi à rechercher")
+        if len(argv) < 4:
+            print("Il faut au moins l'id de l'offre d'emploi à rechercher, le job pour et l'id du profil de recherche")
             return False
         else:
             return True
@@ -450,22 +452,23 @@ class Launcher:
     @classmethod
     def print_search_help(cls):
         print("La recherche permet d'ajouter des offres d'emploi à la base de données personnelle")
-        print("Voici le format exact de la commande")
-        print()
-        print("auxilim search boulanger Nantes")
-        print("Voici le format pour les options avancées")
-        print('auxilim search boulanger Nantes {"radius": "25", "contract": "all"}')
+        print("Voici le format minimal de la commande")
+        print("auxilim search <title> <place> <id profil de recherche>")
+        print("Exemple: auxilim search boulanger Nantes 1")
+        print('Voici le format pour les options avancées: {"radius": "25", "contract": "all"}')
         print("radius correspond au nombre de kilomètres autour du lieu de recherche")
         print("contract correspond au type de contrat recherché. Solutions possibles:")
         print("tous => all // alternance => alternance // temps plein => fulltime")
         print("temps partiel => parttime // travail temporaire => temporary")
+        print('Exemple: auxilim search boulanger Nantes 1 {"radius": "25", "contract": "all"}')
 
     @classmethod
     def print_apply_help(cls):
         print("La fonction postuler permet d'envoyer une candidature sur un des job boards disponibles")
+        print("Il faut préciser l'id du profil de recherche pour savoir quel CV utiliser")
         print("Postuler à une offre d'emploi nécessite de renseigner votre login/mdp du job board")
-        print("format auxilim apply <job_offer_id>")
-        print("Exemples: linkedin: 4337452155")
+        print("format auxilim apply <job board> <id profil de recherche> <job_offer_id>")
+        print("Exemple: auxilim apply linkedin 1 4337452155")
 
     @classmethod
     def print_help(cls):
@@ -540,7 +543,7 @@ class Launcher:
 
 
 def main():
-    #sys.argv = ["auxilim", "search", "Livreur", "Lille", '{"radius": "25", "contract": "all"}']
+    #sys.argv = ["auxilim", "search", "Livreur", "Lille", "1", '{"radius": "25", "contract": "all"}']
     launcher = Launcher()
     coro = launcher.main()
     if coro:
