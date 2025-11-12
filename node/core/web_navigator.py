@@ -268,6 +268,12 @@ class WebNavigator:
         except Exception:
             pass
 
+    async def get_main_element_html(self, element_registry: dict):
+        main_element = await self.page.get_elements_by_css_selector(element_registry.get("main_element"))
+        if len(main_element) != 1:
+            raise ValueError("The ia web analyzer cannot find the main element")
+        return await self.get_outer_html_from_element(main_element[0])
+
     @staticmethod
     async def get_outer_html_from_element(element: Element) -> str:
         """Returns the outer html from a browser_use Element"""
@@ -323,12 +329,12 @@ class WebNavigator:
 
     async def determine_element_from_list_with_ia(self, elements: list[Element], element_registry: dict) -> Element | None:
         """This method will determine which element is the most probable from a list"""
-        html_content_element = [await self.get_outer_html_from_element(element) for element in elements]
-        index = self.ia_web_analyzer.parse_element(str(html_content_element), element_registry.get("description"))
-        if index.isdigit():
+        main_element_html = [await self.get_outer_html_from_element(element) for element in elements]
+        index = self.ia_web_analyzer.parse_element(main_element_html, element_registry.get("description"))
+        if index.isdigit() and index != 0:
             self.json_registry.set_order_registry(element_registry.get("key"), index)
             self.logger.debug("According to the ia model, the right element is in index: " + str(index))
-            return elements[int(index)]
+            return elements[int(index) -1]
         else:
             self.logger.debug("The ia model cannot determine the right int order element.")
             return None
@@ -353,6 +359,16 @@ class WebNavigator:
         except Exception as e:
             self.logger.warning(f"Unable to retrieve HTML content: {e}")
             return None
+
+    async def define_main_tag_element(self, element: Element) -> str:
+        # Determine the main element of a browser_element
+        html_content = await self.get_outer_html_from_element(element)
+        soup = BeautifulSoup(html_content, "html.parser")
+        tag = next((el for el in soup.find_all(True)), None)
+        if not tag:
+            return "other"
+
+        return tag.name.lower()
 
     async def get_child_element_css_selector(self, element: Element, tag_name: str) -> str:
         """Get a web element from a tag element inside a browser_use Element"""
@@ -611,6 +627,27 @@ class WebNavigator:
                 return False
             else:
                 raise ValueError("The ia did not answer the question with int in get_element_probability")
+        elif element_registry.get("type") in ("checkbox", "input_text"):
+            # The element must be an input tag element
+            potential_input = await self.define_main_tag_element(element)
+            if potential_input == "input":
+                return True
+            else:
+                return False
+        elif element_registry.get("type") == "button":
+            # The element must be an input tag element
+            potential_input = await self.define_main_tag_element(element)
+            if potential_input == "button":
+                return True
+            else:
+                return False
+        elif element_registry.get("type") == "select":
+            # The element must be an input tag element
+            potential_input = await self.define_main_tag_element(element)
+            if potential_input == "select":
+                return True
+            else:
+                return False
         else:
             return True
 
@@ -631,7 +668,7 @@ class WebNavigator:
         css_selector = await self.get_css_selector_from_element(element_tag_html)
         self.logger.debug("The new css selector found with browser_use: {}".format(css_selector))
         element = self.page.get_elements_by_css_selector(css_selector)
-        if element and self.get_element_probability(element, element_registry.get("description")):
+        if element and await self.get_element_probability(element, element_registry.get("description")):
             self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
             self.json_registry.set_status_registry(element_registry.get("key"), "success")
             self.logger.debug("A new Element has been created with use_browser_use_to_find_element: {}".format(css_selector))
@@ -644,33 +681,33 @@ class WebNavigator:
         """Use the ia web analyzer to find element. The format is either element or list"""
 
         # Find the main element
-        main_element = await self.page.get_elements_by_css_selector(element_registry.get("main_element"))
-        if len(main_element) != 1:
-            raise ValueError("The ia web analyzer cannot find the main element")
-        main_element_html = await self.get_outer_html_from_element(main_element[0])
+        main_element_html = await self.get_main_element_html(element_registry)
         tag_element_data = self.ia_web_analyzer.analyze_specific_element(element_registry.get("description"), main_element_html)
         self.logger.debug("A new tag element has been found with analyze_specific_element: {}".format(tag_element_data))
         css_selector = await self.get_css_selector_from_element(tag_element_data.get("element"))
-        element = await self.page.get_elements_by_css_selector(css_selector)
+        element_list = await self.page.get_elements_by_css_selector(css_selector)
         if element_format == "str":
-            # The requirement element should be unique
-            if len(element) != 1:
-                raise ValueError("The ia web analyzer cannot find only one element")
-            if await self.get_element_probability(element[0], element_registry):
+            # If the element is not unique, an index should be found
+            if len(element_list) != 1:
+                element = await self.determine_element_from_list_with_ia(element_list, element_registry)
+            else:
+                element = element_list[0]
+            # Using ia to check if the element is valid
+            if await self.get_element_probability(element, element_registry):
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
-                self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
+                self.logger.debug("A new selector has been created with use_ia_web_analyzer_to_find_element: {}".format(css_selector))
                 return element
             else:
                 self.logger.debug("The new selector found is not trusted. analyze_specific_element fail to find the element.")
                 return None
         else:
             # The requirement element should be a list of element
-            if await self.get_element_probability(element[0], element_registry):
+            if await self.get_element_probability(element_list[0], element_registry):
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
-                return element
+                return element_list
             else:
                 self.logger.debug("The new selector list found is not trusted. analyze_specific_element fail to find the elements.")
                 return None
@@ -693,6 +730,9 @@ class WebNavigator:
                 element = await self.determine_element_from_list_with_ia(elements, element_registry)
                 if element:
                     return element
+        else:
+            # The css selector has not been found, the ia is required to find out
+            self.logger.debug("Fail to find the element {} with get_elements_by_css_selector".format(element_registry.get("key")))
 
         # The selectors will use get_element_by_prompt that require ia usage
         element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
@@ -705,6 +745,8 @@ class WebNavigator:
                 return element
             else:
                 self.logger.debug("The new selector found is not trusted. get_element_by_prompt fail to find the element")
+        else:
+            self.logger.debug("Unable to find an element with get_element_by_prompt.")
 
         analyzer_element = await self.use_ia_web_analyzer_to_find_element(element_registry, "str")
         if analyzer_element:
@@ -796,60 +838,64 @@ class WebNavigator:
 
     @AuxilimErrorManagement.safe_web_get_text("get_text")
     async def get_text(self, element_registry: dict = None, element: Element = None) -> str:
-        """Get the text of a browser_use element using javascript"""
-        # Find the element from element_registry
+        """Get the visible text of a browser_use element using JavaScript, with deeper traversal support."""
+        # Trouver l'élément
         if not element and element_registry:
             element = await self.get_element(element_registry)
             if not element:
-                self.logger.debug("Element {} not found.".format(element_registry.get("element")))
+                self.logger.debug(f"Element {element_registry.get('element')} not found.")
                 return ""
 
-        # Get the object id
+        # Récupérer l’objectId CDP
         object_id = await element._get_remote_object_id()
         if not object_id:
             raise Exception("Aucun objectId trouvé pour l’élément CDP")
 
-        # Execute javascript on the element
-        # The text that are visually hidden will be removed
+        # Exécuter un script dans le navigateur pour extraire le texte visible
         result = await element._client.send.Runtime.callFunctionOn(
             params={
                 "functionDeclaration": """
                     function() {
-                        function isVisuallyHidden(el) {
+                        // Fonction pour vérifier la visibilité
+                        function isVisible(el) {
                             if (!el) return false;
-                            const cls = el.className || '';
                             const style = window.getComputedStyle(el);
-                            return (
-                                cls.toString().includes('visually-hidden') ||
-                                style.display === 'none' ||
-                                style.visibility === 'hidden' ||
-                                style.opacity === '0'
-                            );
+                            return !(style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0');
                         }
 
-                        function getVisibleText(el) {
+                        // Fonction récursive pour extraire le texte visible
+                        function extractText(el) {
+                            if (!el || !isVisible(el)) return '';
                             let text = '';
+
+                            // Cas direct : innerText si défini
+                            if (el.innerText && el.innerText.trim()) {
+                                return el.innerText.trim();
+                            }
+
+                            // Parcourir les nœuds enfants si pas d'innerText
                             for (const node of el.childNodes) {
                                 if (node.nodeType === Node.TEXT_NODE) {
                                     text += node.textContent.trim() + ' ';
-                                } else if (node.nodeType === Node.ELEMENT_NODE) {
-                                    // Garder l'élément s'il n'est pas visuellement caché
-                                    if (!isVisuallyHidden(node)) {
-                                        text += getVisibleText(node);
-                                    }
+                                } else if (node.nodeType === Node.ELEMENT_NODE && isVisible(node)) {
+                                    text += extractText(node) + ' ';
                                 }
                             }
                             return text.trim();
                         }
 
-                        return getVisibleText(this);
+                        // Essayer d'abord innerText global, sinon exploration complète
+                        const t1 = this.innerText?.trim() || '';
+                        const t2 = extractText(this);
+                        return t1 || t2 || this.getAttribute('aria-label') || '';
                     }
-                    """,
+                """,
                 "objectId": object_id,
                 "returnByValue": True,
             },
             session_id=element._session_id,
         )
+
         return result.get("result", {}).get("value", "") or ""
 
     @AuxilimErrorManagement.safe_web_action("fill_text")
@@ -896,8 +942,8 @@ class WebNavigator:
         """Fill a checkbox in a browser_use element according to the params value"""
         element = await self.get_element(element_registry)
         if element:
-            print(self.get_outer_html_from_element(element))
             await element.check()
+            self.logger.debug("Success to fill the checkbox.")
             return True
         else:
             self.logger.error(f"Unable to find the checkbox element.")

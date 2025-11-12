@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tomllib
 import traceback
+import tracemalloc
 from datetime import datetime
 import zipfile
 
@@ -135,6 +136,9 @@ class Launcher:
             # This means the auxilim module has been started without instructions, start the apply and the search routine
             await cls.search_offer.search_offer_entry_point()
             await cls.apply_job_offer.apply_job_offer_entry_point()
+
+        # Closing the browser
+        await cls.web_navigator.close()
 
     @classmethod
     def system_initialisation(cls):
@@ -547,6 +551,7 @@ def main():
     launcher = Launcher()
     coro = launcher.main()
     if coro:
+        tracemalloc.start()
         asyncio.run(coro)
 
 

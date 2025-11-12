@@ -56,12 +56,13 @@ text = Go to the url {apply_url} and apply the job offer. Every information requ
  text = Return ONLY a valid JSON object that exactly matches the provided structure in {output}, with no extra text or comments.
 
 [specific_tag_element_search]
-text = Analyze the html content of the page and identify the selectors related to this description {description}
+text = Analyze the **WHOLE** html content of the page and identify the selectors related to this description {description}
+ text = Wait until the **complete HTML source** has been provided before answering. Do NOT respond, infer, or guess until you receive the full HTML content.
  text = Selectors must be **generic and stable**. Prefer semantic attributes (role, aria-label, data-* attributes).
  text = The element cannot contain spaces. Always return the full class from the HTML, including modifiers like --link if present
  text = Avoid random or dynamic classes (like "xyz-123"). If no stable CSS selector exists, use XPath expressions that rely on structure and stable attributes.
  text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
- text = The text required is always visible.
+ text = The text required is always visible. The element cannot be a xpath.
  text = return a json with the following structure {{'status': 'success', 'element': tag_element}}
  text = status is success or error, depending on if the operation fail
  text = element is the outer html of the tag element

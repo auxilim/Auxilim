@@ -38,7 +38,6 @@ class JobSpySearchOffer:
                 is_remote=False,
                 easy_apply=True,
                 results_wanted=100,
-                hours_old=72,
                 country_indeed='france',
             )
         else:
