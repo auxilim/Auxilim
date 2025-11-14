@@ -1,5 +1,6 @@
 import json
 import re
+from logging import Logger
 from typing import Dict, Any, List
 import tiktoken
 from node.ia.ai_model_management import AiModelManagement
@@ -11,8 +12,9 @@ class AIWebAnalyzer:
     Classe pour analyser du HTML avec différents modèles IA.
     """
 
-    def __init__(self):
-        self.model_manager = AiModelManagement()
+    def __init__(self, logger: Logger):
+        self.logger = logger
+        self.model_manager = AiModelManagement(self.logger)
         self.llm_model = self.model_manager.get_chat_model()
         self.model_name = self.model_manager.get_model_name()
         self.json_registry = JsonRegistry()
@@ -38,10 +40,15 @@ class AIWebAnalyzer:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt},
             ])
-            return response.content.strip()
-
         else:
-            raise TypeError("❌ Modèle non supporté. Le modèle doit être OpenAI ou ChatOpenAI.")
+            raise TypeError("Unsupported AI system prompt.")
+
+        if type(response) == str:
+            return response
+        elif hasattr(response, "content"):
+            return response.content.strip()
+        else:
+            raise ValueError("The output format of ask if not what expected")
 
     def chunk_text(self, text: str):
         """Découpe un texte en morceaux de max_tokens"""

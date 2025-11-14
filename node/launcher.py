@@ -17,6 +17,7 @@ from node.core.asynchronous_jobs import create_windows_scheduled_tasks_node_upda
 from node.connectors.linkedin import LinkedinConnector
 from node.core.apply_job_offer import ApplyJobOffer
 from node.core.web_navigator import WebNavigator
+from node.ia.ai_model_management import AiModelManagement
 from node.ia.ai_web_analyzer import AIWebAnalyzer
 from node.ia.browser_use_wrapper import BrowserUseWrapper
 from node.tools.json_registry import JsonRegistry
@@ -44,6 +45,7 @@ class Launcher:
     web_navigator = None
     search_offer = None
     apply_job_offer = None
+    ai_model_management = None
     browser_use_agent = None
     ai_web_analyser = None
     update_process_required = False
@@ -147,10 +149,17 @@ class Launcher:
             # Initialization of the logs
             cls.log_management()
 
+            # Instantiate the main classes
+            cls.web_navigator = WebNavigator(cls.user_data_dir, cls.logger, cls.ai_web_analyser)
+            cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
+            cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
+            cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
+            cls.ai_model_management = AiModelManagement(cls.logger)
+
             # Check/Creation of default Auxilim folder
             cls.default_folder = os.getcwd()
             cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
-            cls.ai_web_analyser = AIWebAnalyzer()
+            cls.ai_web_analyser = AIWebAnalyzer(cls.logger)
 
             if not os.path.isfile(cls.json_registry.user_info_path):
                 cls.json_registry.init_node_config()
@@ -197,6 +206,9 @@ class Launcher:
 
             # Check/Creation of the scheduled task
             manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
+
+            # Management of the IA model (start/skip)
+            cls.ai_model_management.define_model_management()
 
             # Management of the update node and client
             cls.node_update_management()
@@ -266,11 +278,6 @@ class Launcher:
         if not cls.system_initialisation():
             cls.post_execution_jobs()
             sys.exit(1)
-
-        cls.web_navigator = WebNavigator(cls.user_data_dir, cls.logger, cls.ai_web_analyser)
-        cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
-        cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
-        cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
 
         # Starting the search and the apply methods
         await cls.run_auxilim_routine(action, parameters)
@@ -415,12 +422,19 @@ class Launcher:
         user_choice = input("Voulez vous consulter ou modifier votre configuration? (c/m)")
         if user_choice == 'c':
             print("Affichage du navigateur: " + str(cls.json_registry.get_node_config('headless')))
+            print("Configuration du modèle IA: " + cls.json_registry.get_node_config('model_management'))
         else:
             headless_choice = input("Affichage du navigateur (o/n: ")
+            print("Auxilim utilise des modèles IA pour comprendre les pages web, mais il n'est pas obligatoire")
+            print("Si vous ne définissez aucun modèle, vous pourrez subir des blocages provisoires.")
+            print("local et docker utilise un modèle (ollama) gratuit et open source, mais qui peut altérer les ressources de votre machine.")
+            print("Si vous disposez d'une clé api pour OpenAi (payant), vous pouvez la définir dans le fichier .env")
+            model_management_choice = input("Configuration du modèle IA: (aucun/local/docker/openai)")
             if headless_choice == 'o':
                 cls.json_registry.set_node_config('headless', True)
             else:
                 cls.json_registry.set_node_config('headless', False)
+            cls.json_registry.set_node_config('model_management', model_management_choice)
 
     @classmethod
     def check_format_search_command_line(cls, argv):

@@ -43,7 +43,7 @@ class WebNavigator:
         self.user_data_dir = user_data_dir
         self.logger = logger
         self.json_registry = JsonRegistry()
-        self.model_manager = AiModelManagement()
+        self.model_manager = AiModelManagement(self.logger)
         self.auxilim_error_management = AuxilimErrorManagement()
         self.auxilim_api = AuxilimApi(self.logger)
         self.llm_model = self.model_manager.get_model()
@@ -608,6 +608,7 @@ class WebNavigator:
         else:
             return "none"
 
+    @AuxilimErrorManagement.safe_ai_action("get_element_probability")
     async def get_element_probability(self, element: Element, element_registry: dict) -> bool:
         """Check if the element found with ia is probable or not"""
         # If the new element is the same as the old one, it's not the right one
@@ -618,12 +619,13 @@ class WebNavigator:
 
         if element_registry.get("type") == "text":
             element_text = await self.get_text(element=element)
-            system_prompt = "You need to check if the text found match a description. The context is a job offer. You need to answer with a probability. The output format must be a int only (from 0 to 100)"
+            system_prompt = "You need to check if the text found match a description. The context is a job offer. You need to answer with a probability. Look in a company database to find out. The output format must be a **int** only (from 0 to 100)"
             user_prompt = "Does the text {} match the description {}?".format(element_text, element_registry.get("description"))
             answer = self.ia_web_analyzer.ask(system_prompt, user_prompt)
-            if answer.isdigit() and int(answer) > 70:
+            match = re.search(r"\b(\d{1,3})\b", answer)
+            if match and int(match.group(1)) > 70:
                 return True
-            elif answer.isdigit() and int(answer) < 70:
+            elif match and int(match.group(1)) < 70:
                 return False
             else:
                 raise ValueError("The ia did not answer the question with int in get_element_probability")
@@ -651,6 +653,7 @@ class WebNavigator:
         else:
             return True
 
+    @AuxilimErrorManagement.safe_ai_action("use_browser_use_to_find_element")
     async def use_browser_use_to_find_element(self, element_registry: dict) -> Element | None:
         """Use the browser use to find element"""
         # Retrieve the current step, require for browser_use
@@ -677,6 +680,7 @@ class WebNavigator:
             self.logger.debug("The new selector found is not trusted. analyze_specific_element fail to find the element")
             return None
 
+    @AuxilimErrorManagement.safe_ai_action("use_ia_web_analyzer_to_find_element")
     async def use_ia_web_analyzer_to_find_element(self, element_registry: dict, element_format: str) -> Element |list[Element]| None:
         """Use the ia web analyzer to find element. The format is either element or list"""
 
@@ -712,6 +716,7 @@ class WebNavigator:
                 self.logger.debug("The new selector list found is not trusted. analyze_specific_element fail to find the elements.")
                 return None
 
+    @AuxilimErrorManagement.safe_ai_action("get_element")
     async def get_element(self, element_registry: dict) -> Element | None:
         """Try to find a browser_use element, first with css selector, then with ia"""
         # The selectors are stored id element_registry.json and get_elements_by_css_selector does not require ia
@@ -758,6 +763,7 @@ class WebNavigator:
                                        extract_job_id(self.page.get_url),
                                        os.path.join('logs', 'auxilim_node.log'))
 
+    @AuxilimErrorManagement.safe_ai_action("get_elements")
     async def get_elements(self, element_registry: dict) -> List[Element] | None:
         """Find a list of browser_use elements, with css selector or with ia"""
         # The selectors are stored id element_registry.json and get_elements_by_css_selector does not require ia
@@ -793,14 +799,17 @@ class WebNavigator:
                                        extract_job_id(self.page.get_url),
                                        os.path.join('logs', 'auxilim_node.log'))
 
+    @AuxilimErrorManagement.safe_ai_action("extract_questions_content")
     async def extract_questions_content(self) -> list:
         prompt = "Extract all form questions from the page, including the question text, type (text, radio, checkbox, select), and options if applicable."
         return await self.page.extract_content(prompt=prompt, structured_output=PageQuestions, llm=self.llm_model)
 
+    @AuxilimErrorManagement.safe_ai_action("extract_job_offer_list")
     async def extract_job_offer_list(self) -> list:
         prompt = "Extract all form job offer container from the result page, including the title, the location and the url "
         return await self.page.extract_content(prompt=prompt, structured_output=JobOfferList, llm=self.llm_model)
 
+    @AuxilimErrorManagement.safe_ai_action("extract_job_offer_title")
     async def extract_job_offer_title(self) -> str:
         prompt = "Get the html tag element of title of the job offer"
         return await self.page.extract_content(prompt=prompt, structured_output=JobOffer, llm=self.llm_model)

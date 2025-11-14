@@ -11,11 +11,11 @@ from node.tools.json_registry import JsonRegistry
 
 class BrowserUseWrapper:
     def __init__(self, logger, user_data_dir):
-        self.model_manager = AiModelManagement()
-        self.json_registry = JsonRegistry()
         self.logger = logger
-        self.headless = self.json_registry.get_node_config('headless')
         self.user_data_dir = user_data_dir
+        self.model_manager = AiModelManagement(self.logger)
+        self.json_registry = JsonRegistry()
+        self.headless = self.json_registry.get_node_config('headless')
         self.llm_model = self.model_manager.get_model()
 
     async def run_login_task(self, element_registry: dict, browser: Browser):

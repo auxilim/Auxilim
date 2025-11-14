@@ -15,17 +15,26 @@ class JobSpySearchOffer:
         self.radius = radius
 
     def format(self, jobs):
-        index = 0
-        raw_job_list = jobs.to_dict()
         final_job_list = []
-        if  raw_job_list:
-            for key in raw_job_list.get("id").items():
-                if id is not None:
-                    job = {
-                        "id": key[1][3:]
-                    }
-                    final_job_list.append(job)
-                index = index + 1
+        raw_job_list = jobs.to_dict()
+
+        if not raw_job_list:
+            return final_job_list
+
+        for idx in raw_job_list.get("id", {}):
+            job_id = raw_job_list["id"].get(idx)
+            title = raw_job_list["title"].get(idx)
+            company = raw_job_list["company"].get(idx)
+            location = raw_job_list["location"].get(idx)
+
+            job = {
+                "id": job_id[3:] if job_id else None,  # supprime le préfixe 'li-'
+                "title": title,
+                "company": company,
+                "location": location
+            }
+            final_job_list.append(job)
+
         return final_job_list
 
     def job_spy_search_offer(self, job_board):

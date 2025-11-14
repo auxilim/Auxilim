@@ -56,10 +56,16 @@ class SearchOffer:
         job_offer_count = 0
         for job in job_list:
             # Check if the required information for this job offer has been found
-            job["job_board"] = job_board
-            job["status"] = "O"
-            job["search_profile_id"] = search_profile.get("id")
             if self.check_job_offer_validity(job):
+                self.logger.info(
+                    f"\nNouvelle offre d'emploi :\n"
+                    f"ID       : {job['id']}\n"
+                    f"Titre    : {job['title'] or 'inconnu'}\n"
+                    f"Lieu     : {job['location'] or 'inconnu'}\n"
+                )
+                job["job_board"] = job_board
+                job["status"] = "O"
+                job["search_profile_id"] = search_profile.get("id")
                 self.job_offer_db.add_offer(job)
                 job_offer_count = job_offer_count + 1
                 """if self.json_registry.get_user_info("status") != "local":

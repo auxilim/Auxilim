@@ -44,6 +44,19 @@ class AuxilimErrorManagement(Exception):
         return decorator
 
     @staticmethod
+    def safe_ai_action(action_name):
+        def decorator(func):
+            @wraps(func)
+            async def wrapper(self, *args,  **kwargs):
+                try:
+                    return await func(self, *args, **kwargs)
+                except Exception as e:
+                    self.logger.error("Unexpected error while safe_ai_action on this action: ".format(action_name), e, exc_info=True)
+                    return "error"
+            return wrapper
+        return decorator
+
+    @staticmethod
     def safe_api_action(action_name):
         """
         Décorateur pour sécuriser les appels à l'API.

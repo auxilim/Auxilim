@@ -17,7 +17,6 @@ fi
 
 # 2. Démarrer le service Ollama
 echo "🟢 Démarrage du service Ollama..."
-systemctl enable ollama
 systemctl start ollama
 
 # 3. Vérifier le service

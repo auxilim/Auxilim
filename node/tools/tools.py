@@ -1,7 +1,9 @@
 import hashlib
 import os
 import re
+import subprocess
 import sys
+from logging import Logger
 
 from bs4 import BeautifulSoup
 from typing import Tuple, Optional, Any
@@ -104,6 +106,41 @@ def extract_job_id(url: str) -> str | None | Any:
     if match:
         return match.group(1)
     return None
+
+
+def get_powershell_execution_policy():
+    result = subprocess.run(
+        ["powershell", "-Command", "Get-ExecutionPolicy -Scope CurrentUser"],
+        capture_output=True,
+        text=True
+    )
+    return result.stdout.strip()
+
+
+def run_linux_script(script_path: str, logger: Logger):
+    """
+    Donne les droits d'exécution à un script et le lance sous Linux.
+    :param script_path: Chemin complet vers le script (ex: "/home/user/monscript.sh")
+    """
+    if not os.path.exists(script_path):
+        raise FileNotFoundError(f"Le script {script_path} n'existe pas.")
+
+    try:
+        # 1️⃣ Donner les droits d'exécution (chmod +x)
+        subprocess.run(["chmod", "+x", script_path], check=True)
+
+        # 2️⃣ Exécuter le script
+        result = subprocess.run([script_path], capture_output=True, text=True, check=True)
+
+        logger.info("---- Sortie standard ----")
+        logger.info(result.stdout)
+        logger.info("-------------------------")
+
+    except subprocess.CalledProcessError as e:
+        logger.error(f"Erreur lors de l'exécution du script : {e}")
+        logger.error(f"Code de retour : {e.returncode}")
+        logger.error(f"Sortie d'erreur :\n{e.stderr}")
+
 
 """@classmethod
     si = subprocess.STARTUPINFO()
