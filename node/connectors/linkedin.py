@@ -200,7 +200,7 @@ class LinkedinConnector:
         return await self.web_navigator.click(confirm_element)
 
     async def click_send_apply(self) -> bool:
-        # Click confirm/next/send button depending on step
+        # Click confirm/next/send button depending on step test
         confirm_element = self.json_registry.get_element(self.site, "apply", "send_apply_button")
         return await self.web_navigator.click(confirm_element)
 
