@@ -150,6 +150,8 @@ class Launcher:
             cls.log_management()
 
             # Instantiate the main classes
+            cls.ai_web_analyser = AIWebAnalyzer(cls.logger)
+            cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
             cls.web_navigator = WebNavigator(cls.user_data_dir, cls.logger, cls.ai_web_analyser)
             cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
             cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
@@ -158,8 +160,6 @@ class Launcher:
 
             # Check/Creation of default Auxilim folder
             cls.default_folder = os.getcwd()
-            cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
-            cls.ai_web_analyser = AIWebAnalyzer(cls.logger)
 
             if not os.path.isfile(cls.json_registry.user_info_path):
                 cls.json_registry.init_node_config()

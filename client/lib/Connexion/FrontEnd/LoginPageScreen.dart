@@ -1,8 +1,8 @@
-
+/*
 import 'package:flutter/material.dart';
 
 import '../../ServerCommunication/ApiServerCommunication.dart';
-import '../../UserData/Frontend/HistoryScreen.dart';
+import '../../UserData/Frontend/HomeScreen.dart';
 import 'RegisterPageScreen.dart';
 import 'ResetPasswordScreen.dart';
 
@@ -126,7 +126,7 @@ class _LoginPageScreenState extends State<LoginPageScreen> {
 
                                 if (formKey.currentState!.validate() && await apiServerCommunication.sendConnexionRequest(userNameController.value.text, passwordController.value.text)) {
                                   // Redirecting to the main app
-                                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const JobOfferHistoryScreen()));
+                                  Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
                                 } else {
                                   const snackBar = SnackBar(
                                       content: Text("Nom d'utilisateur ou mot passe éronné."),
@@ -198,3 +198,5 @@ class _LoginPageScreenState extends State<LoginPageScreen> {
     );
   }
 }
+
+ */

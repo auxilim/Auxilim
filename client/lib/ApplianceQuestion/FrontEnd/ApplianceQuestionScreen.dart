@@ -9,13 +9,12 @@ import '../../DeviceManagement/FileManagement.dart';
 import '../../DeviceManagement/LogManagement.dart';
 import '../../ServerCommunication/ApiServerCommunication.dart';
 import '../../Menu/CustomNavyBar.dart';
-import '../BackEnd/ApplianceQuestion.dart';
-import '../BackEnd/ApplianceQuestionBox.dart';
+import '../BackEnd/ApplianceQuestionJson.dart';
 import 'ApplianceQuestionListScreen.dart';
 
 class ApplianceQuestionScreen extends StatefulWidget {
   const ApplianceQuestionScreen({Key? key, required this.applianceQuestion}) : super(key: key);
-  final ApplianceQuestion applianceQuestion;
+  final Map<String, dynamic> applianceQuestion;
 
   @override
   _ApplianceQuestionScreenState createState() => _ApplianceQuestionScreenState();
@@ -31,9 +30,6 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
   TextEditingController dateController = TextEditingController();
   TextEditingController intFieldApplianceQuestionController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-
-  // Custom classes
-  final ApiServerCommunication _apiServerCommunication = ApiServerCommunication();
 
   // Those are the variables for the upload question
   late String _filePath = "";
@@ -297,33 +293,33 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
 
     Widget determineApplianceQuestionType() {
       // This method will return the right widget depending on the type of the appliance question
-      List answerPropositions = ApplianceQuestionBox.parseApplianceQuestionPropositions(widget.applianceQuestion);
+      List answerPropositions = ApplianceQuestionJson.parseApplianceQuestionPropositions(widget.applianceQuestion);
       LogManagement.logger.d("Start to answer this appliance question :${widget.applianceQuestion}");
 
-      if (widget.applianceQuestion.questionType == "button" || widget.applianceQuestion.questionType == "generic_button") {
+      if (widget.applianceQuestion["type"] == "button" || widget.applianceQuestion["type"] == "generic_button") {
         _questionType = "button";
         return Column(
             mainAxisAlignment: MainAxisAlignment.start,
             children: defineButtonElement(answerPropositions)
         );
-      } else if (widget.applianceQuestion.questionType == "text_field") {
+      } else if (widget.applianceQuestion["type"] == "text_field") {
         _questionType = "text_field";
         return defineTextFieldElement();
-      } else if (widget.applianceQuestion.questionType == "dropdown_list") {
+      } else if (widget.applianceQuestion["type"] == "dropdown_list") {
         _questionType = "dropdown_list";
         return defineDropDownButton(answerPropositions);
-      } else if (widget.applianceQuestion.questionType == "int_field") {
+      } else if (widget.applianceQuestion["type"] == "int_field") {
         _questionType = "int_field";
         return defineIntInput();
-      } else if (widget.applianceQuestion.questionType == "checkbox") {
+      } else if (widget.applianceQuestion["type"] == "checkbox") {
         _questionType = "checkbox";
 
         return determineCheckboxElement(answerPropositions);
-      } else if (widget.applianceQuestion.questionType == "date") {
+      } else if (widget.applianceQuestion["type"] == "date") {
         _questionType = "date";
 
         return determineDateElement();
-      } else if (widget.applianceQuestion.questionType == "upload") {
+      } else if (widget.applianceQuestion["type"] == "upload") {
         _questionType = "upload";
         return determineUploadElement();
       } else {
@@ -336,13 +332,12 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
       // This method will collect every data to send the user answer to the server
 
       // Initialize the api communication object
-      _apiServerCommunication.initApiCommunication();
 
       // Determine exactly the user answer depending on the question type
       late String userData;
       if (_questionType == "button") {
         // The value is the position of the answer in the proposition answer
-        List<String> rawData = widget.applianceQuestion.answerPropositions.split(";");
+        List<String> rawData = widget.applianceQuestion["answer_proposition"].split(";");
 
         userData = rawData[_buttonValue!];
       } else if (_questionType == "text_field") {
@@ -364,13 +359,6 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
         userData = "unknown";
       }
 
-      // Sending the request to the server if the user answer is not null
-      // The file will be in the same place as the resumes
-      if (_questionType == "upload") {
-        _apiServerCommunication.uploadResumeFile(File(_filePath), FileManagement.getFilenameFromFullPath(_filePath));
-      }
-
-      await _apiServerCommunication.setApplianceQuestionAnswerDataFromUserId(userData, widget.applianceQuestion.id);
         }
 
     return Scaffold(
@@ -400,7 +388,7 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
           children: [
             Container(
               padding: const EdgeInsets.only(bottom: 15),
-              child: Text(widget.applianceQuestion.questionText,
+              child: Text(widget.applianceQuestion["text"],
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20),
                 textAlign: TextAlign.center,
               ),
@@ -418,8 +406,7 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
           await sendUserDataWithApi();
 
           // Delete this appliance question from hive
-          LogManagement.logger.d("The user pressed the button and this question will be deleted: " + widget.applianceQuestion.key.toString());
-          ApplianceQuestionBox.box.delete(widget.applianceQuestion.key);
+          LogManagement.logger.d("The user pressed the button and this question will be deleted: " + widget.applianceQuestion["id"]);
 
           // Redirecting to the appliance question list
           Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ApplianceQuestionListScreen()));

@@ -21,11 +21,12 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> chooseNextPageRoute() async {
     await Future.delayed(const Duration(milliseconds: 1500), () {});
-    if (await UserInfoManagement.readUserInfoJson()) {
+    /*if (await UserInfoManagement.readUserInfoJson()) {
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuxilimMainWidget()));
     } else {
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPageScreen()));
-    }
+    }*/
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuxilimMainWidget()));
   }
 
   @override

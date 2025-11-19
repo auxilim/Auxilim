@@ -1,10 +1,10 @@
-
+/*
 import 'package:flutter/material.dart';
 
 import '../../UserData/Backend/SearchProfile.dart';
 import '../../UserData/Backend/UserInfoManagement.dart';
 import 'JobOffer.dart';
-import 'JobOfferBox.dart';
+import 'JobOfferDB.dart';
 
 
 class JobOfferResultsListenableBuilder {
@@ -13,7 +13,7 @@ class JobOfferResultsListenableBuilder {
   static ValueNotifier<List<JobOffer>> jobOfferListNotifier = ValueNotifier([]);
   static ValueNotifier<List<JobOffer>> jobOfferRelatedToSearchProfileListNotifier = ValueNotifier([]);
 
-  static void getJobOfferAssociatedWithSearchProfile(SearchProfile searchProfile) {
+  static void getJobOfferAssociatedWithSearchProfile(Map<String, dynamic> searchProfile) {
     // At the start of the method, the var jobOfferRelatedToSearchProfileListNotifier will be cleared
     jobOfferRelatedToSearchProfileListNotifier.value = [];
 
@@ -58,3 +58,5 @@ class JobOfferResultsListenableBuilder {
   }
 
 }
+
+ */

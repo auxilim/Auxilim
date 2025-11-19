@@ -20,8 +20,8 @@ class LogManagement {
 
   Future<void> logInitialisation() async {
     // Create the client folder if not existing
-    if (!FileManagement.checkFileLocation(p.join(await FileManagement.getTemporaryFolderPath(), _baseLogFolder))) {
-      FileManagement.createFolder(p.join(await FileManagement.getTemporaryFolderPath(), _baseLogFolder));
+    if (!FileManagement.checkFileLocation(p.join(FileManagement.log_folder, _baseLogFolder))) {
+      FileManagement.createFolder(p.join(FileManagement.log_folder, _baseLogFolder));
     }
 
     await getDirectoryForLogRecord().whenComplete(
@@ -95,16 +95,15 @@ class LogManagement {
 
      // Checking if the value is not 0, which means it's the first use of the app on this device
      final currentTimeDateFormat = DateTime.now();
-     if (UserInfoManagement.lastLogUploadTime == "0") {
-       UserInfoManagement.lastLogUploadTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat);
-       UserInfoManagement.writeUserInfoToJsonFile();
+     if (UserInfoManagement.clientLogSendDate == "0") {
+       UserInfoManagement.setElement("client_log_send_date", DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat));
      }
 
      // Collect the list of the log folder in the app directory
      List<String> logDirectoryList = FileManagement.getEveryDirectoryInDirectory(p.join(await FileManagement.getTemporaryFolderPath(), _baseLogFolder));
 
      // Checking the value of UserInfoManagement lastLogUploadTime, converting the string value into date format
-     final lastUploadTimeDateFormat = DateTime.parse(UserInfoManagement.lastLogUploadTime);
+     final lastUploadTimeDateFormat = DateTime.parse(UserInfoManagement.clientLogSendDate);
      LogManagement.logger.d("The last time the log were uploaded: " + lastUploadTimeDateFormat.toString());
 
      // Very log folder that is not the today need to be send to the server and deleted
@@ -123,15 +122,13 @@ class LogManagement {
 
          // Upload every files in the log folder
          ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-         apiServerCommunication.initApiCommunication();
          for (String logFile in logFileToSent) {
            await apiServerCommunication.uploadLogFile(File(logFile), FileManagement.getFilenameFromFullPath(logFile));
            //File(logFile).delete();
          }
 
          // Change the value of UserInfoManagement lastLogUploadTime
-         UserInfoManagement.lastLogUploadTime = DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat);
-         UserInfoManagement.writeUserInfoToJsonFile();
+         UserInfoManagement.setElement("client_log_send_date", DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat));
 
          LogManagement.logger.d("End of the method to send the android client log to the server and delete the log folder.");
      }

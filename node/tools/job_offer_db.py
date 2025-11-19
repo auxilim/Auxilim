@@ -29,8 +29,8 @@ class JobOfferDB:
         """Insert a new job offer (or replace if id already exists)"""
         query = """
         INSERT OR REPLACE INTO job_offer (
-            id, title, location, job_board, status
-        ) VALUES (?, ?, ?, ?, ?)
+            id, title, location, job_board, status, search_profile_id
+        ) VALUES (?, ?, ?, ?, ?, ?)
         """
         self.conn.execute(query, (
             job_offer.get("id"),
@@ -38,6 +38,7 @@ class JobOfferDB:
             job_offer.get("location"),
             job_offer.get("job_board"),
             job_offer.get("status"),
+            job_offer.get("search_profile_id"),
         ))
         self.conn.commit()
 

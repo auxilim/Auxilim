@@ -1,8 +1,8 @@
-import 'package:intl/intl.dart';
+/*import 'package:intl/intl.dart';
 import '../../DeviceManagement/LogManagement.dart';
 import '../../ServerCommunication/ApiServerCommunication.dart';
 import '../../UserData/Backend/UserInfoManagement.dart';
-import 'JobOfferBox.dart';
+import 'JobOfferDB.dart';
 
 class JobOfferSynchronisation {
   final ApiServerCommunication _api = ApiServerCommunication();
@@ -66,3 +66,4 @@ class JobOfferSynchronisation {
     }
   }
 }
+*/

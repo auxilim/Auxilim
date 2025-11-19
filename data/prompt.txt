@@ -65,7 +65,7 @@ text = Analyze the **WHOLE** html content of the page and identify the selectors
  text = The text required is always visible. The element cannot be a xpath.
  text = return a json with the following structure {{'status': 'success', 'element': tag_element}}
  text = status is success or error, depending on if the operation fail
- text = element is the outer html of the tag element
+ text = element is the outer html of the tag element. The output need to be raw **JSON** only.
 
 [element_parse]
 text = Take this list of web element and determine which one fit the best to the description given below

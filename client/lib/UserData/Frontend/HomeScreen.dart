@@ -1,3 +1,4 @@
+import 'package:auxilim_client/JobOffer/BackEnd/JobOfferDB.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import '../../DeviceManagement/LogManagement.dart';
@@ -5,10 +6,6 @@ import '../../JobOffer/BackEnd/JobOfferSynchronisation.dart';
 import '../../Menu/CustomNavyBar.dart';
 import '../../JobOffer/BackEnd/JobOfferListenable.dart';
 import '../../Widgets/Messages.dart';
-import '../Backend/SearchProfile.dart';
-import '../Backend/SearchProfileBox.dart';
-import '../Backend/SearchProfileListenable.dart';
-import '../Backend/SearchProfileSynchronisation.dart';
 import '../Backend/UserInfoManagement.dart';
 import 'SearchProfileCreationFormScreen.dart';
 import 'SearchProfileScreen.dart';
@@ -26,42 +23,35 @@ const textSecondary = Color(0xFF757575);
 const successColor = Color(0xFF388E3C);
 const errorColor = Color(0xFFD32F2F);
 
-class JobOfferHistoryScreen extends StatefulWidget {
-  const JobOfferHistoryScreen({Key? key}) : super(key: key);
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({Key? key}) : super(key: key);
 
   @override
-  State<StatefulWidget> createState() => JobOfferHistoryScreenState();
+  State<StatefulWidget> createState() => HomeScreenState();
 }
 
-class JobOfferHistoryScreenState extends State<JobOfferHistoryScreen> {
+class HomeScreenState extends State<HomeScreen> {
   int _globalJobOfferSearchedCounter = 0;
   int _globalJobOfferAppliedCounter = 0;
 
-  final SearchProfileSynchronisation _searchProfileSynchronisation = SearchProfileSynchronisation();
-  final JobOfferSynchronisation _jobOfferSynchronisation = JobOfferSynchronisation();
-
   String? _dropdownButton;
-  bool _firstConnexion = true;
   var logger = Logger();
 
   Future<void> dataSynchronization() async {
-    await _searchProfileSynchronisation.synchronizeSearchProfilesWithServer();
-    await _jobOfferSynchronisation.synchronizeJobOffersWithServer();
-    SearchProfileListenable.getSearchProfileRelatedToUserInfo();
-    _globalJobOfferSearchedCounter = JobOfferResultsListenableBuilder.getGlobalJobOfferSearched();
-    _globalJobOfferAppliedCounter = JobOfferResultsListenableBuilder.getGlobalJobOfferApplied();
+    _globalJobOfferSearchedCounter = JobOfferDB.getTotalOffers();
+    _globalJobOfferAppliedCounter = JobOfferDB.getTotalOffersByStatusS();
   }
 
   Widget defineUserInfoDropDown() {
     if (UserInfoManagement.role == "admin") {
-      List userRelatedList = UserInfoManagement.getUserNameRelatedFromJson();
+      List userRelatedList = [];
       List<DropdownMenuItem<String>> menuItems = [];
 
       for (String user in userRelatedList) {
         if (user != "") {
           List userData = user.split(";");
           menuItems.add(DropdownMenuItem(value: userData[0], child: Text(userData[0])));
-          if (int.parse(userData[1]) == UserInfoManagement.selectedUserId) {
+          if (int.parse(userData[1]) == "1") {
             _dropdownButton ??= userData[0];
           }
         }
@@ -96,14 +86,14 @@ class JobOfferHistoryScreenState extends State<JobOfferHistoryScreen> {
                 onChanged: (newValue) {
                   setState(() {
                     if (newValue == "gestion") {
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (context) => const UserAdminManagement()),
-                      );
+                      //Navigator.pushReplacement(
+                        //context,
+                        //MaterialPageRoute(builder: (context) => const UserAdminManagement()),
+                      //);
                     } else {
                       _dropdownButton = newValue;
-                      UserInfoManagement.setSelectedUserInfoRelated(newValue!);
-                      SearchProfileListenable.getSearchProfileRelatedToUserInfo();
+                      //UserInfoManagement.setSelectedUserInfoRelated(newValue!);
+                      //SearchProfileListenable.getSearchProfileRelatedToUserInfo();
                     }
                   });
                 },
@@ -154,25 +144,24 @@ class JobOfferHistoryScreenState extends State<JobOfferHistoryScreen> {
   }
 
   Widget searchProfileList() {
-    return ValueListenableBuilder(
-      valueListenable: SearchProfileListenable.searchProfileListNotifier,
-      builder: (context, List searchProfileList, _) {
-        if (searchProfileList.isEmpty) {
-          return Messages.getNoProfileMessage();
-        } else {
-          return ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: searchProfileList.length,
-            itemBuilder: (context, index) {
-              final searchProfile = searchProfileList[index];
-              return SearchProfileItemWidget(searchProfile: searchProfile);
-            },
-          );
-        }
+    final searchProfilesMap = UserInfoManagement.searchProfiles;
+    final searchProfileList = searchProfilesMap.values.toList();
+
+    if (searchProfileList.isEmpty) {
+      return Messages.getNoProfileMessage();
+    }
+
+    return ListView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: searchProfileList.length,
+      itemBuilder: (context, index) {
+        final searchProfile = searchProfileList[index];
+        return SearchProfileItemWidget(searchProfile: searchProfile);
       },
     );
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -256,29 +245,29 @@ class JobOfferHistoryScreenState extends State<JobOfferHistoryScreen> {
   }
 }
 
-Widget customSearchProfileIcon(SearchProfile searchProfile) {
-  if (!SearchProfileBox.checkSearchProfileConformity(searchProfile)) {
+Widget customSearchProfileIcon(Map<String, dynamic> searchProfile) {
+  if (!UserInfoManagement.checkSearchProfileConformity(searchProfile)) {
     return const Icon(Icons.error_outline, color: errorColor);
   } else {
     return const Icon(Icons.campaign, color: successColor);
   }
 }
 
-ColorSwatch<int> customBackGroundCard(SearchProfile searchProfile) {
-  if (!SearchProfileBox.checkSearchProfileConformity(searchProfile) || searchProfile.searchProfileStatus == "E") {
+ColorSwatch<int> customBackGroundCard(Map<String, dynamic> searchProfile) {
+  if (!UserInfoManagement.checkSearchProfileConformity(searchProfile) || searchProfile["status"] == "E") {
     return Colors.redAccent;
   }
-  if (searchProfile.searchProfileStatus == "O" || searchProfile.searchProfileStatus == "R") {
+  if (searchProfile["status"] == "O" || searchProfile["status"] == "R") {
     return Colors.lightGreen;
   } else {
     return Colors.grey;
   }
 }
 
-String customSearchProfileText(SearchProfile searchProfile) {
-  if (!SearchProfileBox.checkSearchProfileConformity(searchProfile)) {
+String customSearchProfileText(Map<String, dynamic> searchProfile) {
+  if (!UserInfoManagement.checkSearchProfileConformity(searchProfile)) {
     return "Erreur";
-  } else if (searchProfile.searchProfileStatus == "O" || searchProfile.searchProfileStatus == "R") {
+  } else if (searchProfile["status"] == "O" || searchProfile["status"] == "R") {
     return "Automatique";
   } else {
     return "Désactivé";
@@ -287,7 +276,7 @@ String customSearchProfileText(SearchProfile searchProfile) {
 
 class SearchProfileItemWidget extends StatelessWidget {
   const SearchProfileItemWidget({Key? key, required this.searchProfile}) : super(key: key);
-  final SearchProfile searchProfile;
+  final Map<String, dynamic> searchProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -310,11 +299,11 @@ class SearchProfileItemWidget extends StatelessWidget {
         child: ListTile(
           leading: customSearchProfileIcon(searchProfile),
           title: Text(
-            searchProfile.searchProfileTitle,
+            searchProfile["title"],
             style: const TextStyle(fontWeight: FontWeight.bold, color: textPrimary),
           ),
           subtitle: Text(
-            searchProfile.searchProfileLocation,
+            searchProfile["location"],
             style: const TextStyle(color: textSecondary),
           ),
           trailing: Text(

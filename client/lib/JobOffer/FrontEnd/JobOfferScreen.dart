@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../UserData/Backend/SearchProfile.dart';
-import '../BackEnd/JobOffer.dart';
 import '../BackEnd/JobOfferChangeNotifier.dart';
 import 'SearchProfileRelatedJobOfferScreen.dart';
 
 class JobOfferScreen extends StatelessWidget {
   const JobOfferScreen({Key? key, required this.jobOffer, required this.searchProfile}) : super(key: key);
-  final JobOffer jobOffer;
-  final SearchProfile searchProfile;
+  final Map<String, dynamic> jobOffer;
+  final Map<String, dynamic> searchProfile;
 
   // 🎨 Palette de couleurs
   final Color primaryColor = const Color(0xFF1565C0); // Bleu principal
@@ -32,7 +30,7 @@ class JobOfferScreen extends StatelessWidget {
     Widget descriptionSection = Container(
       padding: const EdgeInsets.all(15),
       child: Text(
-        jobOffer.jobOfferDescription,
+        jobOffer["description"],
         softWrap: true,
         textAlign: TextAlign.start,
         style: TextStyle(color: Colors.black87, fontSize: 16, height: 1.4),
@@ -43,7 +41,7 @@ class JobOfferScreen extends StatelessWidget {
     Widget jobCompanySection = Container(
       padding: const EdgeInsets.all(8),
       child: Text(
-        "Entreprise : ${jobOffer.jobOfferCompany}",
+        "Entreprise : ${jobOffer["company"]}",
         textAlign: TextAlign.center,
         softWrap: true,
         style: TextStyle(
@@ -66,7 +64,7 @@ class JobOfferScreen extends StatelessWidget {
     );
 
     return ChangeNotifierProvider(
-      create: (context) => FavoriteChangeNotifier(jobOffer),
+      create: (context) => FavoriteChangeNotifier(),
       child: Scaffold(
         backgroundColor: backgroundColor,
         appBar: AppBar(
@@ -89,7 +87,7 @@ class JobOfferScreen extends StatelessWidget {
               ),
               Expanded(
                 child: Text(
-                  jobOffer.jobOfferTitle,
+                  jobOffer["title"],
                   softWrap: false,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
@@ -102,7 +100,7 @@ class JobOfferScreen extends StatelessWidget {
           padding: const EdgeInsets.all(12),
           children: [
             Hero(
-              tag: "jobOfferTitle${jobOffer.jobOfferTitle}",
+              tag: "jobOfferTitle${jobOffer["title"]}",
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: CachedNetworkImage(

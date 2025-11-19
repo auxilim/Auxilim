@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../ApplianceQuestion/BackEnd/ApplianceQuestionJson.dart';
 import '../ApplianceQuestion/FrontEnd/ApplianceQuestionListScreen.dart';
 import '../Parameter/ParameterScreen.dart';
 import '../UserData/Backend/UserInfoManagement.dart';
-import '../UserData/Frontend/HistoryScreen.dart';
+import '../UserData/Frontend/HomeScreen.dart';
 import '../ApplianceQuestion/BackEnd/ApplianceQuestionListenable.dart';
 
 
@@ -18,6 +19,7 @@ class CustomNavyBar extends StatefulWidget {
 class _CustomNavyBarState extends State<CustomNavyBar> {
   _CustomNavyBarState({required this.currentIndex});
   int currentIndex;
+  late final int questionsCount = ApplianceQuestionJson.countQuestions();
 
   void _onItemTapped(int index) {
     setState(() {
@@ -25,7 +27,7 @@ class _CustomNavyBarState extends State<CustomNavyBar> {
         Navigator.pushReplacement(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, animation1, animation2) => JobOfferHistoryScreen(),
+            pageBuilder: (context, animation1, animation2) => HomeScreen(),
             transitionDuration: Duration.zero,
             reverseTransitionDuration: Duration.zero,
           ),
@@ -120,7 +122,7 @@ class _CustomNavyBarState extends State<CustomNavyBar> {
                         shape: BoxShape.circle,
                       ),
                       child: Text(
-                        ApplianceQuestionListenable.applianceQuestionListNotifier.value.length.toString(),
+                        questionsCount.toString(),
                         style: TextStyle(color: Colors.white, fontSize: 12),
                       ),
                     ),
@@ -130,7 +132,8 @@ class _CustomNavyBarState extends State<CustomNavyBar> {
               label: 'Questions',
             ),
             BottomNavigationBarItem(
-              icon: UserInfoManagement.indeedIdentification != "F" ? Icon(Icons.settings) : buildErrorParameterIcon(),
+              //icon: UserInfoManagement.indeedIdentification != "F" ? Icon(Icons.settings) : buildErrorParameterIcon(),
+              icon: Icon(Icons.settings),
               label: 'Paramètres',
             ),
           ],

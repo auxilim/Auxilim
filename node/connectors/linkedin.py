@@ -34,8 +34,8 @@ class LinkedinConnector:
         self.browser_use_agent = browser_use_agent
         self.ai_web_analyzer = ai_web_analyzer
         self.web_navigator = web_navigator
-        self.resume_path = "node/resume/sample.pdf"
         self.logger = logger
+        self.resume_path = None
         self.browser = None
         self.apply_format = None
         self.logged = False
@@ -118,7 +118,7 @@ class LinkedinConnector:
             ).format(radius, place, job)
 
     def get_job_offer_url(self, job_id: str) -> str:
-        return self.base_url + "/jobs/view/{}".format(job_id)
+        return self.base_url + "/jobs/view/{}/".format(job_id)
 
     async def detect_no_job_offer_found(self) -> bool:
         # This method will check if there is no job offer in the result or if there is an error in the way to access it
@@ -220,12 +220,12 @@ class LinkedinConnector:
         if len(resume_list) > 0:
             for resume in resume_list:
                 # Checking if the resume name is in the text
-                if os.path.basename(self.resume_path) in await self.web_navigator.get_text(element=resume):
+                if self.resume_path in await self.web_navigator.get_text(element=resume):
                     return await self.web_navigator.fill_button(element=resume)
 
         # There is no resume yet uploaded
-        if os.path.exists(os.path.join(os.getcwd(), self.resume_path)):
-            return await self.upload_resume(self.resume_path)
+        if os.path.exists(os.path.join(os.getcwd(), "resume", self.resume_path)):
+            return await self.upload_resume(os.path.join(os.getcwd(), "resume", self.resume_path))
         else:
             self.logger.debug("Unable to find the resume file.")
             raise UserError.missing_cv(self.resume_path)
@@ -311,9 +311,12 @@ class LinkedinConnector:
         button_text = await self.web_navigator.get_text(element_registry=button_element)
         if "Candidature simplifiée" in button_text:
             self.logger.debug("The job offer can be applied on linkedin.")
-            await self.web_navigator.click(button_element)
-            self.logger.debug("Success to start the appliance process.")
-            return True
+            if await self.web_navigator.click(button_element):
+                self.logger.debug("Success to start the appliance process.")
+                return True
+            else:
+                self.logger.debug("Failed to start the appliance process.")
+                return False
         elif "Postuler" in button_text:
             self.logger.debug("The job offer is on an external website.")
             return False
@@ -418,8 +421,10 @@ class LinkedinConnector:
         }
 
     @logged
-    async def apply(self, job_offer_id: str) -> str:
+    async def apply(self, resume_path:str, job_offer_id: str) -> str:
         # This method will apply and collect information on the job offer
+        self.resume_path = resume_path
+
         if not self.web_navigator.page:
             await self.set_up()
         await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
@@ -454,7 +459,7 @@ class LinkedinConnector:
                             self.logger.debug("Success to complete the resume step.")
                         else:
                             self.logger.debug("Fail to click on the next button to validate the resume step.")
-                case "Questions supplémentaires":
+                case "Questions supplémentaires"|"Additional Questions":
                     fill_question_output = await self.fill_questions(job_offer_id)
                     if fill_question_output == 'success':
                         self.logger.debug("Success to complete the question step")

@@ -16,7 +16,7 @@ class BrowserUseWrapper:
         self.model_manager = AiModelManagement(self.logger)
         self.json_registry = JsonRegistry()
         self.headless = self.json_registry.get_node_config('headless')
-        self.llm_model = self.model_manager.get_model()
+        self.browser_use_model = self.model_manager.browser_use_model
 
     async def run_login_task(self, element_registry: dict, browser: Browser):
         login_prompt = self.json_registry.get_prompt("login")

@@ -5,18 +5,17 @@ import 'package:flutter/material.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart';
-import 'ApplianceQuestion/BackEnd/ApplianceQuestionBox.dart';
+import 'ApplianceQuestion/BackEnd/ApplianceQuestionJson.dart';
 import 'ApplianceQuestion/FrontEnd/ApplianceQuestionListScreen.dart';
 import 'DeviceManagement/FileManagement.dart';
 import 'DeviceManagement/LogManagement.dart';
-import 'JobOffer/BackEnd/JobOfferBox.dart';
+import 'JobOffer/BackEnd/JobOfferDB.dart';
 import 'LoadingScreen/SplashScreen.dart';
 import 'Parameter/ParameterScreen.dart';
-import 'UserData/Backend/SearchProfileBox.dart';
 import 'UserData/Backend/UserInfoManagement.dart';
 import 'package:path/path.dart' as p;
 
-import 'UserData/Frontend/HistoryScreen.dart';
+import 'UserData/Frontend/HomeScreen.dart';
 import '../DeviceManagement/WindowsAuxilimNodeManagement.dart';
 
 Future<void> initApp() async {
@@ -40,9 +39,7 @@ Future<void> initApp() async {
   LogManagement.logger.d("Success to init the log file.");
 
   // Initialisation of the hive databases
-  await JobOfferBox.init();
-  await SearchProfileBox.init();
-  await ApplianceQuestionBox.init();
+  await ApplianceQuestionJson.init();
 
   // Initialisation of UserInfoManagement to load the values in memory from a json file
   await UserInfoManagement.init();
@@ -117,7 +114,7 @@ class AuxilimMainWidget extends StatelessWidget {
       /// Use [Axis.vertical] to scroll vertically.
       controller: controller,
       children: const <Widget>[
-        JobOfferHistoryScreen(),
+        HomeScreen(),
         ApplianceQuestionListScreen(),
         ParameterScreen()
       ],

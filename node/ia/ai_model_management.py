@@ -4,15 +4,14 @@ import shutil
 import subprocess
 import time
 from logging import Logger
-from pathlib import Path
 
 import requests
+from browser_use.llm.ollama.chat import ChatOllama
 from dotenv import load_dotenv
 from browser_use.llm import ChatOpenAI
-from openai import OpenAI as OpenAIClient
-from langchain_openai import OpenAI
+from openai import OpenAI
 from node.tools.json_registry import JsonRegistry
-from node.tools.tools import get_powershell_execution_policy, run_linux_script
+from node.tools.tools import run_linux_script
 
 load_dotenv()
 
@@ -25,27 +24,24 @@ class AiModelManagement:
         self.logger = logger
 
         self.json_registry = JsonRegistry()
-        self.provider = os.getenv("AI_PROVIDER")
+        self.provider = self.json_registry.get_node_config("model_management")
         self.api_key = os.getenv("OPENAI_API_KEY")
-        self.model_name = os.getenv("OPENAI_MODEL")
+        self.openai_model_name = "gpt-4.1-mini"
 
-        self.mistral_model_name = "mistral:7b-instruct-q4_K_M"
+        #self.mistral_model_name = "mistral:7b-instruct-q4_K_M"
+        self.mistral_model_name = "mistral-nemo"
         self.ollama_docker_image = "ollama/ollama:latest"
         self.ollama_container_name = "ollama-server"
         self.ollama_exe = "ollama"
 
-        self.model = self._initialize_model()
+        self.browser_use_model = self._initialize_model()
         self.chat_model = self._initialize_ai_chat()
 
     def _initialize_model(self):
         if self.provider == "openai":
-            return ChatOpenAI(model=self.model_name, api_key=self.api_key)
+            return ChatOpenAI(model=self.openai_model_name, api_key=self.api_key)
         elif self.provider == "local":
-            return  ChatOpenAI(
-                model=self.mistral_model_name,
-                base_url="http://localhost:11434/v1",
-                api_key="ollama",
-            )
+            return  ChatOllama(model=self.mistral_model_name, ollama_options={"temperature": 0.0, "num_predict": 1024})
         elif self.provider == "none":
             return None
         else:
@@ -55,17 +51,11 @@ class AiModelManagement:
         if self.provider == "openai":
             return OpenAI(api_key=self.api_key)
         if self.provider == "local":
-            return OpenAIClient(api_key=self.api_key)
+            return ChatOllama(model="mistral:7b-instruct", ollama_options={"temperature": 0.0, "num_predict": 1024})
         elif self.provider == "none":
             return None
         else:
             raise ValueError(f"❌ Fournisseur non supporté : {self.provider}")
-
-    def get_model(self):
-        return self.model
-
-    def get_chat_model(self):
-        return self.chat_model
 
     def check_docker(self) -> bool:
         """Vérifie que Docker est installé et accessible"""
@@ -93,7 +83,7 @@ class AiModelManagement:
             data = response.json()
             models = [m["name"] for m in data.get("models", [])]
 
-            return self.model_name in models
+            return self.openai_model_name in models
 
         except requests.exceptions.RequestException as e:
             print(f"⚠️ Impossible de contacter Ollama sur localhost : {e}")
@@ -130,13 +120,16 @@ class AiModelManagement:
         self.logger.debug("Successfully pulled Ollama model for this exe.")
 
     def get_model_name(self):
-        return self.model_name
+        return self.openai_model_name
 
-    def is_local_ollama_running(self):
+    def is_local_ollama_running(self) -> bool:
         try:
             res = requests.get("http://localhost:11434/api/tags", timeout=2)
             if res.status_code == 200:
                 self.logger.debug("Ollama is up on http://localhost:11434")
+                return True
+            else:
+                return False
         except requests.RequestException:
             return False
 

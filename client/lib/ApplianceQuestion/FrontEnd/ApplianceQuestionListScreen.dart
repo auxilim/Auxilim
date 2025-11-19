@@ -3,9 +3,7 @@ import 'package:flutter/material.dart';
 import '../../DeviceManagement/LogManagement.dart';
 import '../../Menu/CustomNavyBar.dart';
 import '../../Widgets/Messages.dart';
-import '../BackEnd/ApplianceQuestion.dart';
-import '../BackEnd/ApplianceQuestionCollector.dart';
-import '../BackEnd/ApplianceQuestionListenable.dart';
+import '../BackEnd/ApplianceQuestionJson.dart';
 import 'ApplianceQuestionScreen.dart';
 
 class ApplianceQuestionListScreen extends StatefulWidget {
@@ -18,8 +16,8 @@ class ApplianceQuestionListScreen extends StatefulWidget {
 }
 
 class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen> {
-  final ApplianceQuestionCollector _applianceQuestionCollector = ApplianceQuestionCollector();
   final ScrollController _scrollController = ScrollController();
+  late final List<Map<String, dynamic>> _applianceQuestionsList;
 
   @override
   void dispose() {
@@ -28,8 +26,7 @@ class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen
 
   Future<void> collectApplianceQuestion() async {
     LogManagement.logger.d("Start of the appliance question collector.");
-    await _applianceQuestionCollector.startApplianceQuestionCollector();
-    ApplianceQuestionListenable.getApplianceQuestionAssociatedWithUserInfo();
+    _applianceQuestionsList = ApplianceQuestionJson.getAllQuestions();
   }
 
   @override
@@ -78,25 +75,44 @@ class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen
       return Card(
         elevation: 0,
         color: backgroundColor,
-        child: ValueListenableBuilder(
-          valueListenable: ApplianceQuestionListenable.applianceQuestionListNotifier,
-          builder: (context, List applianceQuestionList, _) {
-            if (applianceQuestionList.isEmpty) {
-              return Messages.getNoApplianceQuestionMessage();
-            } else {
-              return ListView.builder(
-                controller: _scrollController,
-                itemCount: applianceQuestionList.length,
-                itemBuilder: (context, index) {
-                  final applianceQuestion = applianceQuestionList[index];
-                  return ApplianceQuestionBoxItemWidget(applianceQuestion: applianceQuestion);
-                },
+        child: FutureBuilder(
+          future: ApplianceQuestionJson.init(),
+          builder: (context, snapshot) {
+            // --- Chargement ---
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            // --- Erreur lors du chargement ---
+            if (snapshot.hasError) {
+              return Center(
+                child: Text(
+                  "Erreur lors du chargement des questions : ${snapshot.error}",
+                  style: const TextStyle(color: Colors.red),
+                ),
               );
             }
+
+            if (_applianceQuestionsList.isEmpty) {
+              return Messages.getNoApplianceQuestionMessage();
+            }
+
+            // --- Affichage normal ---
+            return ListView.builder(
+              controller: _scrollController,
+              itemCount: _applianceQuestionsList.length,
+              itemBuilder: (context, index) {
+                final applianceQuestion = _applianceQuestionsList[index];
+                return ApplianceQuestionBoxItemWidget(
+                  applianceQuestion: applianceQuestion,
+                );
+              },
+            );
           },
         ),
       );
     }
+
 
     Widget defineAppBarWidget() {
       return Row(
@@ -142,7 +158,9 @@ class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen
 
 class ApplianceQuestionBoxItemWidget extends StatelessWidget {
   const ApplianceQuestionBoxItemWidget({Key? key, required this.applianceQuestion}) : super(key: key);
-  final ApplianceQuestion applianceQuestion;
+
+  // Ici on passe directement un Map<String, dynamic>
+  final Map<String, dynamic> applianceQuestion;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +194,8 @@ class ApplianceQuestionBoxItemWidget extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(12.0),
             child: Text(
-              applianceQuestion.questionText,
+              // On récupère le texte directement depuis le JSON
+              applianceQuestion['text'] ?? 'Question vide',
               style: const TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 18,

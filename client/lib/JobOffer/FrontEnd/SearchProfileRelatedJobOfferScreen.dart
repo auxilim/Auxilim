@@ -1,13 +1,12 @@
+import 'package:auxilim_client/JobOffer/BackEnd/JobOfferDB.dart';
 import 'package:flutter/material.dart';
-import '../BackEnd/JobOffer.dart';
 import '../BackEnd/JobOfferListenable.dart';
-import '../../UserData/Backend/SearchProfile.dart';
 import '../../UserData/Frontend/SearchProfileScreen.dart';
 import 'JobOfferScreen.dart';
 
 class SearchProfileRelatedJobOffer extends StatefulWidget {
   const SearchProfileRelatedJobOffer({Key? key, required this.searchProfile}) : super(key: key);
-  final SearchProfile searchProfile;
+  final Map<String, dynamic> searchProfile;
 
   @override
   State<StatefulWidget> createState() {
@@ -17,6 +16,7 @@ class SearchProfileRelatedJobOffer extends StatefulWidget {
 
 class SearchProfileRelatedJobOfferState extends State<SearchProfileRelatedJobOffer> {
   bool jobOfferListenableStarted = false;
+  late List<Map<String, dynamic>> jobOfferFinalList;
 
   // 🎨 Palette de couleurs
   final Color primaryColor = const Color(0xFF1565C0);
@@ -27,9 +27,43 @@ class SearchProfileRelatedJobOfferState extends State<SearchProfileRelatedJobOff
   final Color labelTextColor = const Color(0xFF0D47A1);
 
   @override
+  void initState() {
+    super.initState();
+    jobOfferFinalList = JobOfferDB.getJobOffersAssociatedWithSearchProfile(
+      widget.searchProfile["id"],
+    );
+  }
+
+  Widget buildJobOfferList(List jobOfferFinalList) {
+    if (jobOfferFinalList.isEmpty) {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Text(
+            "Il n'y a pas encore d'offre d'emploi postulée avec ce profil",
+            style: TextStyle(fontSize: 16, color: Colors.black54),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    else {
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Text(
+            "Il n'y a pas encore d'offre d'emploi postulée avec ce profil",
+            style: TextStyle(fontSize: 16, color: Colors.black54),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+  }
+    
+  @override
   Widget build(BuildContext context) {
     // Collecting job offers related to this search profile
-    JobOfferResultsListenableBuilder.getJobOfferAssociatedWithSearchProfile(widget.searchProfile);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -54,44 +88,30 @@ class SearchProfileRelatedJobOfferState extends State<SearchProfileRelatedJobOff
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
-      body: ValueListenableBuilder(
-        valueListenable: JobOfferResultsListenableBuilder.jobOfferRelatedToSearchProfileListNotifier,
-        builder: (context, List jobOfferFinalList, _) {
-          if (jobOfferFinalList.isEmpty) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(20.0),
-                child: Text(
-                  "Il n'y a pas encore d'offre d'emploi postulée avec ce profil",
-                  style: TextStyle(fontSize: 16, color: Colors.black54),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            );
-          } else {
-            return ListView.builder(
-              itemCount: jobOfferFinalList.length,
-              scrollDirection: Axis.vertical,
-              shrinkWrap: true,
-              padding: const EdgeInsets.all(8),
-              itemBuilder: (context, index) {
-                final jobOffer = jobOfferFinalList[index];
-                return JobOfferItemWidget(jobOffer: jobOffer, searchProfile: widget.searchProfile);
-              },
-            );
-          }
-        },
-      ),
+      body: ListView.builder(
+      itemCount: jobOfferFinalList.length,
+      scrollDirection: Axis.vertical,
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(8),
+      itemBuilder: (context, index) {
+        final jobOffer = jobOfferFinalList[index];
+        return JobOfferItemWidget(
+          jobOffer: jobOffer,
+          searchProfile: widget.searchProfile,
+        );
+      },
+    )
     );
+    }
   }
-}
+
 
 class JobOfferItemWidget extends StatelessWidget {
   const JobOfferItemWidget({Key? key, required this.jobOffer, required this.searchProfile})
       : super(key: key);
 
-  final JobOffer jobOffer;
-  final SearchProfile searchProfile;
+  final Map<String, dynamic> jobOffer;
+  final Map<String, dynamic> searchProfile;
 
   // 🎨 Palette de couleurs
   final Color accentColor = const Color(0xFF42A5F5);
@@ -127,7 +147,7 @@ class JobOfferItemWidget extends StatelessWidget {
             children: [
               /// 🔹 Titre de l’offre
               Text(
-                jobOffer.jobOfferTitle,
+                jobOffer["title"],
                 softWrap: true,
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
@@ -139,7 +159,7 @@ class JobOfferItemWidget extends StatelessWidget {
 
               /// 🏢 Entreprise + lieu
               Text(
-                "${jobOffer.jobOfferCompany} - ${jobOffer.jobOfferLocation}",
+                "${jobOffer["company"]} - ${jobOffer["location"]}",
                 style: const TextStyle(
                   fontSize: 15,
                   color: Colors.black87,
@@ -148,8 +168,8 @@ class JobOfferItemWidget extends StatelessWidget {
               const SizedBox(height: 6),
 
               /// 📅 Date de candidature
-              Text(
-                "Postulé le ${jobOffer.applianceDate}",
+              Text("000000",
+                //"Postulé le ${jobOffer.applianceDate}",
                 style: const TextStyle(
                   fontSize: 13,
                   color: Colors.black54,

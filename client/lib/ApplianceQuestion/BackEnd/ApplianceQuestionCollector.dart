@@ -1,8 +1,8 @@
 
-import '../../DeviceManagement/LogManagement.dart';
+/*import '../../DeviceManagement/LogManagement.dart';
 import '../../ServerCommunication/ApiServerCommunication.dart';
 import 'ApplianceQuestion.dart';
-import 'ApplianceQuestionBox.dart';
+import 'ApplianceQuestionJson.dart';
 
 class ApplianceQuestionCollector {
 
@@ -19,8 +19,8 @@ class ApplianceQuestionCollector {
     LogManagement.logger.d("Here is the number of appliance question received from the server: ${applianceQuestionList.length}");
 
     for (ApplianceQuestion applianceQuestion in applianceQuestionList) {
-      ApplianceQuestionBox.box.add(applianceQuestion);
+      ApplianceQuestionJson.box.add(applianceQuestion);
     }
 
   }
-}
+}*/

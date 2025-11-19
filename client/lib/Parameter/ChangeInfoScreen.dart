@@ -16,12 +16,12 @@ class ChangeInfoScreen extends StatefulWidget {
 
 class _ChangeInfoScreenState extends State<ChangeInfoScreen> {
   final formKey = GlobalKey<FormState>();
-  final userNameController = TextEditingController(text: UserInfoManagement.userName);
-  final userLastNameController = TextEditingController(text: UserInfoManagement.userLastName);
-  final userPhoneNumberController = TextEditingController(text: UserInfoManagement.userPhoneNumber);
-  final userEmailController = TextEditingController(text: UserInfoManagement.userMail);
+  final userNameController = TextEditingController(text: UserInfoManagement.name);
+  final userLastNameController = TextEditingController(text: UserInfoManagement.lastname);
+  final userPhoneNumberController = TextEditingController(text: UserInfoManagement.phoneNumber);
+  final userEmailController = TextEditingController(text: UserInfoManagement.mail);
   final userPasswordController = TextEditingController();
-  final userCityController = TextEditingController(text: UserInfoManagement.userCity);
+  final userCityController = TextEditingController(text: UserInfoManagement.city);
 
   @override
   void dispose() {
@@ -224,24 +224,11 @@ class _ChangeInfoScreenState extends State<ChangeInfoScreen> {
 
           if (formKey.currentState!.validate()) {
             // Change the user info in the json file
-            UserInfoManagement.userName = userNameController.value.text;
-            UserInfoManagement.userLastName = userLastNameController.value.text;
-            UserInfoManagement.userMail = userEmailController.value.text;
-            UserInfoManagement.userPhoneNumber = userPhoneNumberController.value.text;
-            UserInfoManagement.userCity = userCityController.value.text;
-            UserInfoManagement.writeUserInfoToJsonFile();
-
-            // Send a request to the server to update the user information
-            final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-            apiServerCommunication.initApiCommunication();
-
-            await apiServerCommunication.updateUserInfo(
-                userNameController.value.text,
-                userLastNameController.value.text,
-                userEmailController.value.text,
-                userPhoneNumberController.value.text,
-                userCityController.value.text,
-                userPasswordController.value.text);
+            UserInfoManagement.setElement('name', userNameController.value.text);
+            UserInfoManagement.setElement('lastname', userLastNameController.value.text);
+            UserInfoManagement.setElement('mail', userEmailController.value.text);
+            UserInfoManagement.setElement('phone_number', userPhoneNumberController.value.text);
+            UserInfoManagement.setElement('city', userCityController.value.text);
 
             // Redirect the user to the login page and add snack bar
             const snackBar = SnackBar(

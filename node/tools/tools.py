@@ -1,4 +1,5 @@
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -141,6 +142,15 @@ def run_linux_script(script_path: str, logger: Logger):
         logger.error(f"Code de retour : {e.returncode}")
         logger.error(f"Sortie d'erreur :\n{e.stderr}")
 
+
+def str_to_dict(s: str):
+    try:
+        data = json.loads(s)
+        if isinstance(data, dict):
+            return data
+        return None
+    except json.JSONDecodeError:
+        return None
 
 """@classmethod
     si = subprocess.STARTUPINFO()

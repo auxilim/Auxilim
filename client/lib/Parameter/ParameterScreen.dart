@@ -1,5 +1,4 @@
 // Imports remain unchanged
-import 'package:auxilim_client/UserData/Backend/SearchProfileBox.dart';
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import '../Connexion/FrontEnd/LoginPageScreen.dart';
@@ -22,15 +21,20 @@ class ParameterScreen extends StatefulWidget {
 
 class ParameterScreenState extends State<ParameterScreen> {
   bool _indeedExpansionListDisplay = true;
-  final _indeedLoginController = TextEditingController(text: UserInfoManagement.userMail);
+  final _indeedLoginController = TextEditingController(text: UserInfoManagement.mail);
   final _indeedPasswordController = TextEditingController();
   final _indeedOtpController = TextEditingController();
   bool _linkedinExpansionListDisplay = true;
-  final _linkedinLoginController = TextEditingController(text: UserInfoManagement.userMail);
+  final _linkedinLoginController = TextEditingController(text: UserInfoManagement.mail);
   final _linkedinPasswordController = TextEditingController();
   final _linkedinOtpController = TextEditingController();
   Timer? _timer;
   int _counter = 0;
+
+  late String linkedinStatus;
+  late String indeedStatus;
+  late String linkedinOtp;
+  late String indeedOtp;
 
   // Define a common professional color palette
   final Color primaryColor = const Color(0xFF1565C0); // Bleu principal (deep blue)
@@ -51,6 +55,11 @@ class ParameterScreenState extends State<ParameterScreen> {
   @override
   void initState() {
     super.initState();
+    linkedinStatus = UserInfoManagement.getJobBoardStatus("linkedin")!;
+    indeedStatus = UserInfoManagement.getJobBoardStatus("indeed")!;
+    linkedinOtp = UserInfoManagement.getJobBoardOtp("linkedin")!;
+    indeedOtp = UserInfoManagement.getJobBoardOtp("indeed")!;
+
     // Refresh the page every 30 secs
     _timer = Timer.periodic(Duration(seconds: 30), (timer) {
       setState(() {
@@ -63,11 +72,6 @@ class ParameterScreenState extends State<ParameterScreen> {
   void dispose() {
     _timer?.cancel(); // Important pour éviter des fuites de mémoire
     super.dispose();
-  }
-
-  Future<void> updateJobBoardIdentification() async {
-    await Authentificationlistener.getIndeedIdentification();
-    await Authentificationlistener.getLinkedinIdentification();
   }
 
   InputDecoration _inputDecoration(String label) {
@@ -142,9 +146,10 @@ class ParameterScreenState extends State<ParameterScreen> {
                     _indeedPasswordController.text = "none";
                   }
                   final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-                  await apiServerCommunication.initApiCommunication();
-                  await apiServerCommunication.setJobBoardCredentials(
-                      _indeedLoginController.text, _indeedPasswordController.text, 'indeed');
+                  UserInfoManagement.updateJobBoard('indeed', {
+                    "login": _indeedLoginController.text,
+                    "password": _indeedPasswordController.text
+                  });
                   WindowsAuxilimNodeManagement windowsAuxilimNodeManagement = WindowsAuxilimNodeManagement();
                   windowsAuxilimNodeManagement.startAuxilimNodeProcess();
                   var snackBar = SnackBar(
@@ -213,9 +218,10 @@ class ParameterScreenState extends State<ParameterScreen> {
                     _linkedinPasswordController.text = "none";
                   }
                   final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-                  await apiServerCommunication.initApiCommunication();
-                  await apiServerCommunication.setJobBoardCredentials(
-                      _linkedinLoginController.text, _linkedinPasswordController.text, 'linkedin');
+                  UserInfoManagement.updateJobBoard('linkedin', {
+                    "login": _indeedLoginController.text,
+                    "password": _indeedPasswordController.text
+                  });
                   WindowsAuxilimNodeManagement windowsAuxilimNodeManagement = WindowsAuxilimNodeManagement();
                   windowsAuxilimNodeManagement.startAuxilimNodeProcess();
                   var snackBar = SnackBar(
@@ -268,10 +274,11 @@ class ParameterScreenState extends State<ParameterScreen> {
               child: IconButton(
                 icon: Icon(Icons.arrow_forward_ios, color: primaryColor),
                 onPressed: () async {
-                  final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-                  await apiServerCommunication.initApiCommunication();
-                  await apiServerCommunication.setJobBoardOtpForUserId(_indeedOtpController.text, 'indeed');
-                  await apiServerCommunication.setIndeedStatusForUserId("W");
+                  UserInfoManagement.updateJobBoard('indeed', {
+                    "otp": _indeedOtpController.text,
+                    "status": "W"
+                  });
+
                   WindowsAuxilimNodeManagement windowsAuxilimNodeManagement = WindowsAuxilimNodeManagement();
                   windowsAuxilimNodeManagement.startAuxilimNodeProcess();
                   var snackBar = SnackBar(
@@ -323,10 +330,10 @@ class ParameterScreenState extends State<ParameterScreen> {
               child: IconButton(
                 icon: Icon(Icons.arrow_forward_ios, color: primaryColor),
                 onPressed: () async {
-                  final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-                  await apiServerCommunication.initApiCommunication();
-                  await apiServerCommunication.setJobBoardOtpForUserId(_linkedinOtpController.text, 'linkedin');
-                  await apiServerCommunication.setIndeedStatusForUserId("W");
+                  UserInfoManagement.updateJobBoard('linkedin', {
+                    "otp": _indeedOtpController.text,
+                    "status": "W"
+                  });
                   WindowsAuxilimNodeManagement windowsAuxilimNodeManagement = WindowsAuxilimNodeManagement();
                   windowsAuxilimNodeManagement.startAuxilimNodeProcess();
                   var snackBar = SnackBar(
@@ -348,7 +355,7 @@ class ParameterScreenState extends State<ParameterScreen> {
   }
 
   Widget defineIndeedIdentificationIssue() {
-    if (Authentificationlistener.indeedOtpDisplayNotifier.value) {
+    if (indeedOtp != "none") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -372,7 +379,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               ]),
         ),
       );
-    } else if (Authentificationlistener.indeedIdentificationNotifier.value == "F") {
+    } else if (indeedStatus == "F") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -396,7 +403,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               ]),
         ),
       );
-    } else if (Authentificationlistener.indeedIdentificationNotifier.value == "E") {
+    } else if (indeedStatus == "E") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -426,7 +433,7 @@ class ParameterScreenState extends State<ParameterScreen> {
   }
 
   Widget defineLinkedinIdentificationIssue() {
-    if (Authentificationlistener.linkedinOtpDisplayNotifier.value) {
+    if (linkedinOtp != "none") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -450,7 +457,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               ]),
         ),
       );
-    } else if (Authentificationlistener.linkedinIdentificationNotifier.value == "F") {
+    } else if (linkedinStatus == "F") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -474,7 +481,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               ]),
         ),
       );
-    } else if (Authentificationlistener.linkedinIdentificationNotifier.value == "E") {
+    } else if (linkedinStatus == "E") {
       return SingleChildScrollView(
         child: Container(
           child: ExpansionPanelList(
@@ -523,7 +530,7 @@ class ParameterScreenState extends State<ParameterScreen> {
     }
   }
 
-
+/*
   Widget disconnect_button(Color buttonColor) => Padding(
     padding: const EdgeInsets.all(8.0),
     child: Center(
@@ -551,6 +558,8 @@ class ParameterScreenState extends State<ParameterScreen> {
       ),
     ),
   );
+
+ */
 
   Widget scheduledTaskButton(Color borderClr, Color iconClr, Color textClr) {
     return Row(
@@ -595,8 +604,7 @@ class ParameterScreenState extends State<ParameterScreen> {
           value: UserInfoManagement.scheduledTask,
           onChanged: (value) {
             setState(() {
-              UserInfoManagement.scheduledTask = value ?? false;
-              UserInfoManagement.writeUserInfoToJsonFile();
+              UserInfoManagement.setElement("scheduled_task", value);
             });
           },
         ),
@@ -658,6 +666,7 @@ class ParameterScreenState extends State<ParameterScreen> {
     ),
   );
 
+  /*
   Widget mobileDataParameter(Color textColor) => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,
     children: [
@@ -679,6 +688,8 @@ class ParameterScreenState extends State<ParameterScreen> {
     ],
   );
 
+   */
+
   Widget parameterWarning(Color bgColor, Color textColor) => Container(
     decoration: BoxDecoration(
       border: Border.all(width: 2, color: errorColor),
@@ -699,6 +710,7 @@ class ParameterScreenState extends State<ParameterScreen> {
     ),
   );
 
+ /*
   Widget defineParameterWarning() {
     if (SearchProfileBox.checkValidSearchProfile(UserInfoManagement.selectedUserId)) {
       return const SizedBox.shrink();
@@ -707,9 +719,11 @@ class ParameterScreenState extends State<ParameterScreen> {
     }
   }
 
+  */
+
   Widget buildIdentificationRow({
     required String label,
-    required ValueNotifier<String> notifier,
+    required String value,
     required Widget Function(String) iconBuilder,
   }) {
     return Row(
@@ -717,26 +731,21 @@ class ParameterScreenState extends State<ParameterScreen> {
       children: [
         Flexible(
           child: Padding(
-            padding: EdgeInsets.all(8.0),
+            padding: const EdgeInsets.all(8.0),
             child: Text(
               label,
               maxLines: 2,
               textAlign: TextAlign.start,
-              style: TextStyle(color: Color(0xFF263238)),
+              style: const TextStyle(color: Color(0xFF263238)),
             ),
           ),
         ),
         Flexible(
           child: Padding(
-            padding: EdgeInsets.all(8.0),
-            child: ValueListenableBuilder<String>(
-              valueListenable: notifier,
-              builder: (context, value, _) {
-                return IconButton(
-                  icon: iconBuilder(value),
-                  onPressed: () {},
-                );
-              },
+            padding: const EdgeInsets.all(8.0),
+            child: IconButton(
+              icon: iconBuilder(value),
+              onPressed: () {},
             ),
           ),
         ),
@@ -752,85 +761,85 @@ class ParameterScreenState extends State<ParameterScreen> {
         backgroundColor: primaryColor,
         title: const Center(child: Text("Paramètres")),
       ),
-      body: FutureBuilder<void>(
-          future: updateJobBoardIdentification(),
-          builder: (context, AsyncSnapshot<void> snapshot) {
-            return Center(
-              child: SizedBox(
-                width: 430,
-                height: 600,
-                child: ListView(
-                  shrinkWrap: true,
-                  children: <Widget>[
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(
-                          "Préférences",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                              color: primaryColor),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+      body: Center(
+        child: SizedBox(
+          width: 430,
+          height: 600,
+          child: ListView(
+            shrinkWrap: true,
+            children: <Widget>[
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    "Préférences",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: primaryColor,
                     ),
-                    Column(
-                      children: [
-                        defineParameterWarning(),
-                        mobileDataParameter(labelTextColor),
-                        scheduledTaskButton(borderColor, primaryColor, labelTextColor),
-                        changeInfoButton(buttonColor, buttonTextColor)
-                      ],
-                    ),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(
-                          "Identifications",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                              color: primaryColor),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                    Column(
-                      children: [
-                        buildIdentificationRow(
-                          label: "Identification Indeed",
-                          notifier: Authentificationlistener.indeedIdentificationNotifier,
-                          iconBuilder: defineIndeedIdentificationIcon,
-                         ),
-                        buildIdentificationRow(
-                          label: "Identification Linkedin",
-                          notifier: Authentificationlistener.linkedinIdentificationNotifier,
-                          iconBuilder: defineLinkedinIdentificationIcon,
-                        ),
-                      ],
-                    ),
-                    Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Text(
-                          "Aide",
-                          style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 20,
-                              color: primaryColor),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ),
-                    helpFormScreenButton(buttonColor, buttonTextColor),
-                    disconnect_button(buttonColor),
-                  ],
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
-            );
-          }),
+              Column(
+                children: [
+                  //defineParameterWarning(),
+                  //mobileDataParameter(labelTextColor),
+                  scheduledTaskButton(borderColor, primaryColor, labelTextColor),
+                  changeInfoButton(buttonColor, buttonTextColor),
+                ],
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    "Identifications",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: primaryColor,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              Column(
+                children: [
+                  buildIdentificationRow(
+                    label: "Identification Indeed",
+                    value: indeedStatus,
+                    iconBuilder: defineIndeedIdentificationIcon,
+                  ),
+                  buildIdentificationRow(
+                    label: "Identification Linkedin",
+                    value: linkedinStatus,
+                    iconBuilder: defineLinkedinIdentificationIcon,
+                  ),
+                ],
+              ),
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: Text(
+                    "Aide",
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
+                      color: primaryColor,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              helpFormScreenButton(buttonColor, buttonTextColor),
+              //disconnect_button(buttonColor),
+            ],
+          ),
+        ),
+      ),
       bottomNavigationBar: const CustomNavyBar(currentIndex: 2),
     );
   }
+
 }

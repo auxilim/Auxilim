@@ -115,7 +115,6 @@ class TicketFormScreenState extends State<TicketFormScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Votre requête a été correctement envoyé")));
 
                       // Sending the ticket to the server with the api
-                      _apiServerCommunication.initApiCommunication();
                       _apiServerCommunication.sendTicket(ticketSubjectController.value.text, ticketBodyController.value.text);
 
                       Navigator.pushReplacement(

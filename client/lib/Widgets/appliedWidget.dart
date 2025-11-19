@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../JobOffer/BackEnd/JobOffer.dart';
 import '../JobOffer/BackEnd/JobOfferChangeNotifier.dart';
 
 
 class AppliedIconWidget extends StatefulWidget {
   AppliedIconWidget({Key? key, required this.jobOffer, required this.userId}) : super(key: key);
-  JobOffer jobOffer;
+  Map<String, dynamic> jobOffer;
   String userId;
 
   @override

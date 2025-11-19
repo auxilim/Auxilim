@@ -1,7 +1,9 @@
 import configparser
+import datetime
 import json
 import os
 import re
+import shutil
 from typing import Optional, Dict
 
 
@@ -39,6 +41,9 @@ class JsonRegistry:
         }
 
     def _save(self, path, data):
+        # Before changing an element to the file, the original will be saved in data/save
+        shutil.copy(os.path.join("data", "element_registry.json"), os.path.join("data", "save", "element_registry_{}.json".format(datetime.date.today())))
+
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
 
@@ -319,13 +324,25 @@ class JsonRegistry:
         self._save(self.user_info_path, self.user_info_data)
 
     def get_search_profile(self, profile_id: str) -> dict:
-        search_profiles = self.user_info_data.get("user_info").get("search_profile", {})
+        search_profiles = (
+            self.user_info_data
+            .get("user_info", {})
+            .get("search_profile", {})
+        )
 
-        # Vérifie que le profil existe bien
         if profile_id not in search_profiles:
-            raise ValueError(f"No profile found for {str(profile_id)} in get_search_profile")
-        else:
-            return search_profiles[profile_id]
+            raise ValueError(
+                f"No profile found for {profile_id} in get_search_profile"
+            )
+
+        # Récupération du profil
+        profile = search_profiles[profile_id]
+
+        # Ajouter l'ID au dictionnaire retourné
+        return {
+            "id": profile_id,
+            **profile
+        }
 
     def delete_search_profile(self, profile_id: str):
         """

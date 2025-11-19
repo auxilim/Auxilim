@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../ServerCommunication/ApiServerCommunication.dart';
 import '../../UserData/Backend/UserInfoManagement.dart';
+import '../../UserData/Frontend/HomeScreen.dart';
 import 'LoginPageScreen.dart';
 
 class RegisterPageScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                       onPressed: () {
                         // Redirecting the user to the history screen
-                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPageScreen()));
+                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
                       },
                     ),
                   ),
@@ -249,26 +250,25 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
                               onPressed: () async {
                                 // Initialisation of the request class object
                                 final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-                                apiServerCommunication.initApiCommunication();
 
                                 // Since the register screen can be launched from either user or admin
                                 if (widget.role == "user") {
                                   // Sending the request to the server to check if the inscription is valid
-                                  if (formKey.currentState!.validate() && await apiServerCommunication.sendInscriptionRequest(
-                                      userLastNameController.value.text,
-                                      userNameController.value.text,
-                                      userEmailController.value.text,
-                                      userPhoneNumberController.value.text,
-                                      userCityController.value.text,
-                                      userPasswordController.value.text,
-                                      "user") != 0) {
+                                  if (formKey.currentState!.validate()) {
+                                    UserInfoManagement.createNewUser(
+                                      name:  userNameController.value.text,
+                                      lastname: userLastNameController.value.text,
+                                      mail: userEmailController.value.text,
+                                      phoneNumber: userPhoneNumberController.value.text,
+                                      city: userCityController.value.text,
+                                    );
 
                                     // Redirect the user to the login page and add snack bar
                                     const snackBar = SnackBar(
-                                        content: Text("Votre compte a été crée. Vous pouvez vous connecter"),
+                                        content: Text("Votre compte a été crée. Vous pouvez vous commencer."),
                                         duration: Duration(milliseconds: 3000)
                                     );
-                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPageScreen()));
+                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
                                     ScaffoldMessenger.of(context).showSnackBar(snackBar);
                                   } else {
                                     const snackBar = SnackBar(
@@ -279,24 +279,16 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
                                   }
                                 } else if (widget.role == "admin") {
                                   // Sending the request to the server to check if the inscription is valid
-                                  bool userToAttachId = await apiServerCommunication.sendInscriptionRequest(
-                                      userLastNameController.value.text,
-                                      userNameController.value.text,
-                                      userEmailController.value.text,
-                                      userPhoneNumberController.value.text,
-                                      userCityController.value.text,
-                                      userPasswordController.value.text,
-                                      "user");
 
-                                  if (formKey.currentState!.validate() && userToAttachId != 0) {
+                                  if (formKey.currentState!.validate()) {
 
                                     // Send a request to the server to attach the user to the admin account
                                     // String newRelatedUserId = await apiServerCommunication.attachUserToAdminAccount(UserInfoManagement.userId, userToAttachId);
                                     String newRelatedUserId = "";
 
                                     // Update the value of relatedUserId
-                                    UserInfoManagement.relatedUserId = newRelatedUserId;
-                                    UserInfoManagement.writeUserInfoToJsonFile();
+                                    //UserInfoManagement.relatedUserId = newRelatedUserId;
+                                    //UserInfoManagement.writeUserInfoToJsonFile();
                                     await UserInfoManagement.init();
 
                                     // Redirect the user to the login page and add snack bar
@@ -304,7 +296,7 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
                                         content: Text("Le compte utilisateur a été crée et rattaché à votre compte."),
                                         duration: Duration(milliseconds: 3000)
                                     );
-                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPageScreen()));
+                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
                                     ScaffoldMessenger.of(context).showSnackBar(snackBar);
                                   } else {
                                     const snackBar = SnackBar(

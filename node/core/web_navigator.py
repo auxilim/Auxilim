@@ -14,7 +14,7 @@ from node.core.errors import AuxilimErrorManagement, ElementNotFoundError
 from node.ia.ai_model_management import AiModelManagement
 from node.ia.browser_use_wrapper import BrowserUseWrapper
 from node.tools.json_registry import JsonRegistry
-from node.tools.tools import minify_html, extract_job_id
+from node.tools.tools import minify_html, extract_job_id, str_to_dict
 
 
 class Question(BaseModel):
@@ -46,7 +46,7 @@ class WebNavigator:
         self.model_manager = AiModelManagement(self.logger)
         self.auxilim_error_management = AuxilimErrorManagement()
         self.auxilim_api = AuxilimApi(self.logger)
-        self.llm_model = self.model_manager.get_model()
+        self.llm_model = self.model_manager.browser_use_model
         self.browser_use_wrapper = BrowserUseWrapper(self.logger, self.user_data_dir)
         self.ia_web_analyzer = ia_web_analyzer
         self.browser = None
@@ -159,6 +159,62 @@ class WebNavigator:
             return bool(result.get("result", {}).get("value", False))
         except Exception:
             return False
+
+    async def click_js(self, element):
+        """
+        Force un clic JavaScript sur un élément browser_use.
+        Fonctionne même si l'élément est recouvert ou non interactif.
+        """
+
+        script = """
+        (el) => {
+            // Création d'un événement 'click' très proche d'un clic humain
+            const event = new MouseEvent('click', {
+                view: window,
+                bubbles: true,
+                cancelable: true,
+                composed: true
+            });
+            el.dispatchEvent(event);
+            return true;
+        }
+        """
+
+        return await self.evaluate_on_element(element, script)
+
+    async def is_element_covered(self, element:Element) -> str:
+        """
+        Vérifie si un élément est recouvert par un autre élément.
+        Utilise browser.evaluate() de browser_use.
+        Retourne :
+            {
+                "is_covered": bool,
+                "covering": str | None
+            }
+        """
+
+        script = """
+        (el) => {
+            const rect = el.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+
+            // Élément réellement sous le curseur
+            const topEl = document.elementFromPoint(x, y);
+
+            if (topEl === el || el.contains(topEl)) {
+                return { is_covered: false, covering: null };
+            }
+
+            let desc = topEl.tagName;
+            if (topEl.id) desc += "#" + topEl.id;
+            if (topEl.className) desc += "." + topEl.className.toString().replaceAll(" ", ".");
+
+            return { is_covered: true, covering: desc };
+        }
+        """
+
+        return await self.evaluate_on_element(element, script)
 
     async def get_css_selector_from_element(self, element: "Element | Tag | str") -> str | None:
         """
@@ -330,10 +386,10 @@ class WebNavigator:
     async def determine_element_from_list_with_ia(self, elements: list[Element], element_registry: dict) -> Element | None:
         """This method will determine which element is the most probable from a list"""
         main_element_html = [await self.get_outer_html_from_element(element) for element in elements]
-        index = self.ia_web_analyzer.parse_element(main_element_html, element_registry.get("description"))
-        if index.isdigit() and index != 0:
+        index = await self.ia_web_analyzer.parse_element(main_element_html, element_registry.get("description"))
+        if index.isdigit() and int(index) != 0:
             self.json_registry.set_order_registry(element_registry.get("key"), index)
-            self.logger.debug("According to the ia model, the right element is in index: " + str(index))
+            self.logger.debug("According to the ia model, the right element is in index: " + str(int(index)-1))
             return elements[int(index) -1]
         else:
             self.logger.debug("The ia model cannot determine the right int order element.")
@@ -526,7 +582,7 @@ class WebNavigator:
             return json.dumps(value)
         return value
 
-    async def evaluate(self, page_function: str, *args) -> str:
+    async def evaluate(self, page_function: str, *args) -> str|bool:
         """Execute javascript on a page (Reproduction of page.evalutate from browser_use but without print"""
 
         # Get session id
@@ -621,11 +677,11 @@ class WebNavigator:
             element_text = await self.get_text(element=element)
             system_prompt = "You need to check if the text found match a description. The context is a job offer. You need to answer with a probability. Look in a company database to find out. The output format must be a **int** only (from 0 to 100)"
             user_prompt = "Does the text {} match the description {}?".format(element_text, element_registry.get("description"))
-            answer = self.ia_web_analyzer.ask(system_prompt, user_prompt)
+            answer = await self.ia_web_analyzer.ask(system_prompt, user_prompt)
             match = re.search(r"\b(\d{1,3})\b", answer)
-            if match and int(match.group(1)) > 70:
+            if match and int(match.group(1)) > 50:
                 return True
-            elif match and int(match.group(1)) < 70:
+            elif match and int(match.group(1)) < 50:
                 return False
             else:
                 raise ValueError("The ia did not answer the question with int in get_element_probability")
@@ -686,7 +742,7 @@ class WebNavigator:
 
         # Find the main element
         main_element_html = await self.get_main_element_html(element_registry)
-        tag_element_data = self.ia_web_analyzer.analyze_specific_element(element_registry.get("description"), main_element_html)
+        tag_element_data = await self.ia_web_analyzer.analyze_specific_element(element_registry.get("description"), main_element_html)
         self.logger.debug("A new tag element has been found with analyze_specific_element: {}".format(tag_element_data))
         css_selector = await self.get_css_selector_from_element(tag_element_data.get("element"))
         element_list = await self.page.get_elements_by_css_selector(css_selector)
@@ -758,9 +814,10 @@ class WebNavigator:
             return analyzer_element
         else:
             # There is no options to found the element, sending an error message to the server to solve it manually
+            self.logger.debug("Unable to find an element with IA.")
             raise ElementNotFoundError("No Element found in get_element",
                                        element_registry.get("key"),
-                                       extract_job_id(self.page.get_url),
+                                       extract_job_id(await self.page.get_url()),
                                        os.path.join('logs', 'auxilim_node.log'))
 
     @AuxilimErrorManagement.safe_ai_action("get_elements")
@@ -837,10 +894,22 @@ class WebNavigator:
         """Click on a browser_use element"""
         element = await self.get_element(element_registry)
         if element:
-            await element.click()
-            self.logger.debug("The element {} has been clicked".format(element_registry.get("key")))
-            await self.wait_for_page_load(4000)
-            return True
+            # Checking if there is a web element that cover the button
+            result = str_to_dict(await self.is_element_covered(element))
+            if result.get("is_covered"):
+                self.logger.debug("The element is covered with {}".format(result.get("covering")))
+                if await self.click_js(element):
+                    self.logger.debug("The element {} has been clicked with js.".format(element_registry.get("key")))
+                    return True
+                else:
+                    return False
+            else:
+                if await element.click():
+                    self.logger.debug("The element {} has been clicked with browser_use".format(element_registry.get("key")))
+                    await self.wait_for_page_load(4000)
+                    return True
+                else:
+                    return False
         else:
             self.logger.error(f"Impossible de cliquer : {element_registry.get('element')} non trouvé.")
             return False

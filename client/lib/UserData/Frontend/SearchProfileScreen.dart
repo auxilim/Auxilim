@@ -2,16 +2,16 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../../DeviceManagement/FileManagement.dart';
+import '../../JobOffer/BackEnd/JobOfferDB.dart';
 import '../../JobOffer/BackEnd/JobOfferListenable.dart';
 import '../../ServerCommunication/ApiServerCommunication.dart';
-import '../Backend/SearchProfile.dart';
-import '../Backend/SearchProfileBox.dart';
-import 'HistoryScreen.dart';
+import '../Backend/UserInfoManagement.dart';
+import 'HomeScreen.dart';
 import '../../JobOffer/FrontEnd/SearchProfileRelatedJobOfferScreen.dart';
 
 class SearchProfileScreen extends StatefulWidget {
   SearchProfileScreen({Key? key, required this.searchProfile}) : super(key: key);
-  SearchProfile searchProfile;
+  Map<String, dynamic> searchProfile;
 
   @override
   _SearchProfileScreenState createState() =>
@@ -20,7 +20,7 @@ class SearchProfileScreen extends StatefulWidget {
 
 class _SearchProfileScreenState extends State<SearchProfileScreen> {
   _SearchProfileScreenState({required this.searchProfile});
-  SearchProfile searchProfile;
+  Map<String, dynamic> searchProfile;
 
   final formKey = GlobalKey<FormState>();
   late TextEditingController searchProfileJobTitleController;
@@ -43,18 +43,16 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
   void initState() {
     super.initState();
     searchProfileJobTitleController =
-        TextEditingController(text: searchProfile.searchProfileTitle);
+        TextEditingController(text: searchProfile["title"]);
     searchProfileJobLocationController =
-        TextEditingController(text: searchProfile.searchProfileLocation);
+        TextEditingController(text: searchProfile["location"]);
     searchProfileWorkExperienceTitleController =
-        TextEditingController(text: searchProfile.userExperienceTitle);
+        TextEditingController(text: searchProfile["user_experience_title"]);
     searchProfileWorkExperienceCompanyController =
-        TextEditingController(text: searchProfile.userExperienceCompany);
+        TextEditingController(text: searchProfile["user_experience_location"]);
 
-    _jobDistanceValue =
-        SearchProfileBox.getSearchProfileJobDistance(searchProfile.advancedSearchJson);
-    _jobStatusValue =
-        SearchProfileBox.getSearchProfileJobStatus(searchProfile.advancedSearchJson);
+    _jobDistanceValue = searchProfile["radius"];
+    _jobStatusValue =searchProfile["contract"];
   }
 
   @override
@@ -144,10 +142,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final int _searchedCounter =
-    JobOfferResultsListenableBuilder.getSearchProfileJobOfferSearched(searchProfile);
-    final int _appliedCounter =
-    JobOfferResultsListenableBuilder.getSearchProfileJobOfferApplied(searchProfile);
+    final int _searchedCounter = JobOfferDB.getTotalJobOffersAssociatedWithSearchProfile(searchProfile["id"]);
+    final int _appliedCounter = JobOfferDB.getTotalJobOffersAssociatedWithSearchProfileWithSuccessStatus(searchProfile["id"]);
 
     /// --- Statistiques ---
     Widget searchProfileStatistics = Container(
@@ -253,7 +249,7 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
             children: [
               Expanded(
                   child: Text(
-                    "Nom du CV: ${FileManagement.getFilenameFromFullPath(searchProfile.resumePath)}",
+                    "Nom du CV: ${FileManagement.getFilenameFromFullPath(searchProfile['resume_path'])}",
                     style: TextStyle(color: textPrimary, fontWeight: FontWeight.w500),
                     overflow: TextOverflow.ellipsis,
                   )),
@@ -268,12 +264,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
                               borderRadius: BorderRadius.circular(20))),
                       onPressed: () async {
                         if (formKey.currentState!.validate()) {
-                          String fullPathResume =
-                          await FileManagement.selectFile();
-                          searchProfile.resumePath =
-                              FileManagement.getFilenameFromFullPath(fullPathResume);
-                          _apiServerCommunication.uploadResumeFile(
-                              File(fullPathResume), searchProfile.resumePath);
+                          String fullPathResume = await FileManagement.selectFile();
+                          searchProfile['resume_path'] = FileManagement.getFilenameFromFullPath(fullPathResume);
                         }
                       },
                       child: Text("Changer le CV")))
@@ -293,15 +285,15 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
       child: CheckboxListTile(
         title: Text("Postuler automatiquement", style: TextStyle(color: textPrimary)),
         activeColor: primaryColor,
-        value: (searchProfile.searchProfileStatus == "O" ||
-            searchProfile.searchProfileStatus == "R"),
+        value: (searchProfile['status'] == "O" ||
+            searchProfile['status'] == "R"),
         onChanged: (val) {
           setState(() {
-            if (searchProfile.searchProfileStatus == "O" ||
-                searchProfile.searchProfileStatus == "R") {
-              searchProfile.searchProfileStatus = "I";
+            if (searchProfile['status'] == "O" ||
+                searchProfile['status'] == "R") {
+              searchProfile['status'] = "I";
             } else {
-              searchProfile.searchProfileStatus = "O";
+              searchProfile['status'] = "O";
             }
           });
         },
@@ -336,33 +328,33 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
               backgroundColor: primaryVariant,
               content: Text('Votre profil de recherche a été modifié',
                   style: TextStyle(color: Colors.white)));
-          String advancedSearchJson =
-              "{\"job_distance\":\"$_jobDistanceValue\", \"job_status\":\"$_jobStatusValue\"}";
-          searchProfile.searchProfileTitle =
-              searchProfileJobTitleController.text;
-          searchProfile.searchProfileLocation =
-              searchProfileJobLocationController.text;
-          searchProfile.userExperienceCompany =
-              searchProfileWorkExperienceCompanyController.text;
-          searchProfile.userExperienceTitle =
-              searchProfileWorkExperienceTitleController.text;
-          searchProfile.advancedSearchJson = advancedSearchJson;
-          if (searchProfile.searchProfileStatus == "O" &&
-              SearchProfileBox.checkSearchProfileConformity(searchProfile)) {
-            searchProfile.searchProfileStatus = "O";
-          } else if (searchProfile.searchProfileStatus == "I") {
-            searchProfile.searchProfileStatus = "I";
+
+          if (searchProfile["status"] == "O" && UserInfoManagement.checkSearchProfileConformity(searchProfile)) {
+            searchProfile["status"] = "O";
+          } else if (searchProfile["status"] == "I") {
+            searchProfile["status"] = "I";
           } else {
-            searchProfile.searchProfileStatus = "E";
+            searchProfile["status"] = "E";
           }
-          await SearchProfileBox.updateSearchProfile(searchProfile);
-          await _apiServerCommunication.initApiCommunication();
-          await _apiServerCommunication.updateSearchProfile(searchProfile);
+
+          UserInfoManagement.updateSearchProfile("1",
+              {
+            "location": searchProfileJobLocationController.value.text,
+            "title": searchProfileJobTitleController.value.text,
+            "contract": _jobStatusValue,
+            "radius": _jobDistanceValue,
+            "resume_path": searchProfile['resume_path'],
+            "status": searchProfile["status"],
+            "check_date": "0",
+            "user_experience_company": searchProfileWorkExperienceTitleController.text,
+            "user_experience_title": searchProfileWorkExperienceCompanyController.text,
+          });
+
           ScaffoldMessenger.of(context).showSnackBar(snackBar);
           Navigator.pushReplacement(
               context,
               PageRouteBuilder(
-                  pageBuilder: (c, a1, a2) => const JobOfferHistoryScreen(),
+                  pageBuilder: (c, a1, a2) => const HomeScreen(),
                   transitionDuration: Duration.zero));
         },
         child: Padding(
@@ -374,7 +366,7 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
             backgroundColor: primaryColor,
-            title: Text("${searchProfile.searchProfileTitle} à ${searchProfile.searchProfileLocation}",
+            title: Text("${searchProfile["status"]} à ${searchProfile["location"]}",
                 style: TextStyle(color: Colors.white)),
             leading: IconButton(
                 icon: Icon(Icons.arrow_back, color: Colors.white),
@@ -382,10 +374,10 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
                     context,
                     PageRouteBuilder(
                         pageBuilder: (c, a1, a2) =>
-                        const JobOfferHistoryScreen(),
+                        const HomeScreen(),
                         transitionDuration: Duration.zero)))),
         body: Hero(
-            tag: "jobOfferTitle${searchProfile.searchProfileTitle}",
+            tag: "jobOfferTitle${searchProfile["status"]}",
             child: ListView(children: [
               searchProfileStatistics,
               paramsForms,

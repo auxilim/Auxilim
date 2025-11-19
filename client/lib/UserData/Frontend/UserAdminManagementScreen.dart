@@ -1,11 +1,10 @@
 
-
+/*
 import 'package:flutter/material.dart';
 
 import '../../DeviceManagement/LogManagement.dart';
-import '../Backend/SearchProfileListenable.dart';
 import '../Backend/UserInfoManagement.dart';
-import 'HistoryScreen.dart';
+import 'HomeScreen.dart';
 
 class UserAdminManagement extends StatefulWidget {
   const UserAdminManagement({Key? key}) : super(key: key);
@@ -194,7 +193,7 @@ class _UserAdminManagementState extends State<UserAdminManagement> {
               icon: const Icon(Icons.arrow_back, color: Colors.white),
               onPressed: () {
                 // Redirecting the user to the history screen
-                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const JobOfferHistoryScreen()));
+                Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
               },
             ),
           ),
@@ -217,3 +216,6 @@ class _UserAdminManagementState extends State<UserAdminManagement> {
         );
   }
 }
+
+
+ */

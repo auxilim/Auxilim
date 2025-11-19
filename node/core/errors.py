@@ -25,7 +25,7 @@ class AuxilimErrorManagement(Exception):
                 try:
                     return await func(self, *args, **kwargs)
                 except Exception as e:
-                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e, exc_info=True)
+                    self.logger.error("Unexpected error while safe_web_action on this action: {}".format(action_name), e, exc_info=True)
                     return False
             return wrapper
         return decorator
@@ -38,7 +38,7 @@ class AuxilimErrorManagement(Exception):
                 try:
                     return await func(self, *args, **kwargs)
                 except Exception as e:
-                    self.logger.error("Unexpected error while safe_web_action on this action: ".format(action_name), e, exc_info=True)
+                    self.logger.error("Unexpected error while safe_web_action on this action: {}".format(action_name), e, exc_info=True)
                     return "error"
             return wrapper
         return decorator
@@ -50,8 +50,10 @@ class AuxilimErrorManagement(Exception):
             async def wrapper(self, *args,  **kwargs):
                 try:
                     return await func(self, *args, **kwargs)
+                except ElementNotFoundError:
+                    return None
                 except Exception as e:
-                    self.logger.error("Unexpected error while safe_ai_action on this action: ".format(action_name), e, exc_info=True)
+                    self.logger.error("Unexpected error while safe_ai_action on this action: {}".format(action_name), e, exc_info=True)
                     return "error"
             return wrapper
         return decorator
@@ -107,9 +109,6 @@ class ElementNotFoundError(AuxilimErrorManagement):
         self.message = message
         self.job_offer_id = job_offer_id
         self.log_file_path = log_file_path
-
-        # Log local
-        AuxilimErrorManagement.logger.error(f"[ElementNotFoundError] JobOfferID={job_offer_id} → {message}")
 
         # Si un fichier log est fourni, on l’envoie au serveur
         if log_file_path:

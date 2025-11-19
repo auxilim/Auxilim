@@ -31,15 +31,13 @@ class WindowsAuxilimNodeManagement {
       String auxilimNodeFilePath = getWindowsAuxilimNodeLocation();
       //String auxilimNodeFilePath = "C:\\Users\\mouge\\AppData\\Auxilim\\AuxilimNode.exe";
 
-      if (auxilimNodeFilePath != "" && UserInfoManagement.auxilimNodeExecution == "none") {
+      if (auxilimNodeFilePath != "") {
         LogManagement.logger.d("Success to find the Auxilim node executable. Path: " + auxilimNodeFilePath);
 
         // Start the Auxilim node executable in the AuxilimNode default folder
         var process = await Process.start(auxilimNodeFilePath, [], workingDirectory: FileManagement.getPathFromFilePath(auxilimNodeFilePath));
 
         // Update the UserInfoManagement.auxilimNodeExecution value
-        UserInfoManagement.auxilimNodeExecution = "executed";
-        UserInfoManagement.writeUserInfoToJsonFile();
       } else {
         LogManagement.logger.d("The condition are not validated to start the Auxilim node executable.");
       }
@@ -50,7 +48,4 @@ class WindowsAuxilimNodeManagement {
     }
   }
 
-  void enableWindowsScheduledTask() {
-    // This method will change the
-  }
 }

@@ -118,7 +118,12 @@ class ApplyJobOffer:
         self.logger.debug('This is the size of the list of job offers in waiting status: {}'.format(waiting_offers))
 
         for job_offer in waiting_offers:
-            missing_questions = job_offer.get("missing_question").split(";")
+            # No job offer in W status should have no missing answers, but this check is to avoid error
+            missing_questions = job_offer.get("missing_question")
+            if not missing_questions:
+                continue
+            else:
+                missing_questions = missing_questions.split(';')
 
             # 3️⃣ Vérifier si toutes ont une réponse
             for q_key in missing_questions:
@@ -164,7 +169,9 @@ class ApplyJobOffer:
     async def start_appliance_process(self, job_offer_appliance_instruction: dict):
         # This method will start the appliance process for every job board
         if job_offer_appliance_instruction.get("job_board") == "linkedin":
-            return await self.linkedin_connector.apply(job_offer_appliance_instruction.get("id"))
+            # Get the name of the resume path associated with the search profile
+            search_profile = self.json_registry.get_search_profile(job_offer_appliance_instruction.get("search_profile_id"))
+            return await self.linkedin_connector.apply(job_offer_appliance_instruction.get("id"), search_profile.get("resume_path"))
         else:
             return "The job board is not supported."
 

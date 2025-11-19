@@ -1,8 +1,8 @@
-
+/*
 import 'package:flutter/cupertino.dart';
 import '../../UserData/Backend/UserInfoManagement.dart';
 import 'ApplianceQuestion.dart';
-import 'ApplianceQuestionBox.dart';
+import 'ApplianceQuestionJson.dart';
 
 class ApplianceQuestionListenable {
 
@@ -12,7 +12,7 @@ class ApplianceQuestionListenable {
     // At the end of the method, the var applianceQuestionListNotifier will be cleared
     applianceQuestionListNotifier.value = [];
 
-    var values = ApplianceQuestionBox.box.values.toList();
+    var values = ApplianceQuestionJson.box.values.toList();
     final List<ApplianceQuestion> applianceQuestionList = [...applianceQuestionListNotifier.value];
     var waitingApplianceQuestionList = values.where((applianceQuestion) => applianceQuestion.userId == UserInfoManagement.selectedUserId).toList();
     if (waitingApplianceQuestionList.isNotEmpty) {
@@ -22,4 +22,4 @@ class ApplianceQuestionListenable {
       applianceQuestionListNotifier.value = applianceQuestionList;
     }
   }
-}
+}*/

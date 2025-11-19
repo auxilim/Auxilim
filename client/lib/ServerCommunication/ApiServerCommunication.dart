@@ -1,15 +1,11 @@
+
 import 'dart:async';
-import 'dart:convert';
+import 'dart:convert' as convert;
 import 'dart:io';
 
-import 'package:auxilim_client/DeviceManagement/FileManagement.dart';
 import 'package:http/http.dart' as http;
-import 'dart:convert' as convert ;
-import '../ApplianceQuestion/BackEnd/ApplianceQuestion.dart';
-import '../ApplianceQuestion/BackEnd/ApplianceQuestionBox.dart';
 import '../DeviceManagement/LogManagement.dart';
-import '../JobOffer/BackEnd/JobOffer.dart';
-import '../UserData/Backend/SearchProfile.dart';
+import '../UserData/Backend/NodeManagement.dart';
 import '../UserData/Backend/UserInfoManagement.dart';
 
 
@@ -22,19 +18,84 @@ class ApiServerCommunication {
     _httpClient = client ?? http.Client();
   }
 
-  Future<void> initApiCommunication() async {
-    // This method will initiate the tools to communicate with the server and set the common options
-    LogManagement.logger.d("Start of the method to init the connexion with the api server.");
+  Future<void> uploadLogFile(File file, String fileName) async {
+    // This method will send the list of the user query related to the search profile
+    // The server will delete the other user query related to this user
     try {
-      if (_httpClient is! http.Client) {
-        _httpClient = http.Client();
-      }
+      LogManagement.logger.d(
+          "Start of the method to send the log file: " + fileName);
 
-    } on Exception {
-      LogManagement.logger.e("Unable to initiate the http object to communicate with api server.");
+      // Prepare the parameter of the request
+      Map<String, String> qParams = {
+        'userId': await NodeConfigManager.getConfigValue("id")
+      };
+
+      // Prepare the option to encode the params
+      var url = Uri.https(_baseUrl, 'upload_client_log_file', qParams);
+      var request = http.MultipartRequest("POST", url);
+      request.files.add(http.MultipartFile(
+          'file',
+          file.readAsBytes().asStream(),
+          file.lengthSync(),
+          filename: fileName
+      ));
+
+      // Sending the request
+      var response = await request.send();
+
+      if (response.statusCode == 200) {
+        // Checking if the answer of the server allow the client to have the user info
+        LogManagement.logger.d("Success to send the log file.");
+      } else {
+        LogManagement.logger.e(
+            "Fail to send the log file. Response status code: " +
+                response.statusCode.toString());
+      }
+    } on Exception catch (e) {
+      LogManagement.logger.e("HttpException: " + e.toString());
     }
   }
 
+  Future<void> sendTicket(String ticketTitle, String ticketBody) async {
+    // This method will send the list of the user query related to the search profile
+    // The server will delete the other user query related to this user
+    try {
+      LogManagement.logger.d("Start of the method to send a ticket.");
+
+      // Prepare the parameter of the request
+      Map<String, String> qParams = {
+        'mail': UserInfoManagement.mail,
+        'ticketTitle': ticketTitle,
+        'ticketBody': ticketBody
+      };
+
+      // Prepare the option to encode the params
+      var url = Uri.https(_baseUrl, 'submit_ticket', qParams);
+
+      // Send the request to the api server
+      var response = await http.post(url,
+        body: convert.jsonEncode(qParams),
+        headers: {
+          HttpHeaders.contentTypeHeader: 'application/json',
+        },
+        encoding: convert.Encoding.getByName('utf-8'),
+      );
+
+      if (response.statusCode == 200) {
+        // Checking if the answer of the server allow the client to have the user info
+        LogManagement.logger.d("Success to send the ticket to the server.");
+      } else {
+        LogManagement.logger.d(
+            "Fail to send the ticket to the server. Response status code: " +
+                response.statusCode.toString());
+      }
+    } on Exception catch (e) {
+      LogManagement.logger.d("HttpException: " + e.toString());
+    }
+  }
+}
+
+/*
   Future<bool> pingApiServer() async {
     // This method will check if the server is up or not
     try {
@@ -459,11 +520,6 @@ class ApiServerCommunication {
                   0
               );
 
-              // Before inserting the appliance question, making sure it does not already exist in hive database
-              if (!ApplianceQuestionBox.checkApplianceQuestionDuplicity(applianceQuestionObject)) {
-                uncompletedApplianceQuestionList.add(applianceQuestionObject);
-                LogManagement.logger.d("A new appliance question will be added to the database: ${applianceQuestionObject.id}");
-              }
             } on Exception catch (e) {
               LogManagement.logger.e("There has been an error when parsing a job offer: " + e.toString());
             }
@@ -590,41 +646,6 @@ class ApiServerCommunication {
       }
     } on Exception catch (e) {
       LogManagement.logger.d("HttpException: " + e.toString());
-    }
-  }
-
-  Future<void> uploadLogFile(File file, String fileName) async {
-    // This method will send the list of the user query related to the search profile
-    // The server will delete the other user query related to this user
-    try {
-      LogManagement.logger.d("Start of the method to send the log file: " + fileName);
-
-      // Prepare the parameter of the request
-      Map<String, String> qParams = {
-        'userId': UserInfoManagement.selectedUserId.toString()
-      };
-
-      // Prepare the option to encode the params
-      var url = Uri.https(_baseUrl, 'upload_client_log_file', qParams);
-      var request = http.MultipartRequest("POST", url);
-      request.files.add(http.MultipartFile(
-          'file',
-          file.readAsBytes().asStream(),
-          file.lengthSync(),
-          filename: fileName
-      ));
-
-      // Sending the request
-      var response  = await request.send();
-
-      if (response.statusCode == 200) {
-        // Checking if the answer of the server allow the client to have the user info
-        LogManagement.logger.d("Success to send the log file." );
-      } else {
-        LogManagement.logger.e("Fail to send the log file. Response status code: " + response.statusCode.toString());
-      }
-    }on Exception catch (e) {
-      LogManagement.logger.e("HttpException: " + e.toString());
     }
   }
 
@@ -956,3 +977,5 @@ class ApiServerCommunication {
     }
   }
 }
+
+ */

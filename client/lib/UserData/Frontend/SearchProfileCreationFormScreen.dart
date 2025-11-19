@@ -6,10 +6,8 @@ import '../../DeviceManagement/FileManagement.dart';
 import '../../DeviceManagement/LogManagement.dart';
 import '../../Menu/CustomNavyBar.dart';
 import '../../ServerCommunication/ApiServerCommunication.dart';
-import '../Backend/SearchProfile.dart';
-import '../Backend/SearchProfileBox.dart';
 import '../Backend/UserInfoManagement.dart';
-import 'HistoryScreen.dart';
+import 'HomeScreen.dart';
 
 
 class ProfileCreationFormScreen extends StatefulWidget {
@@ -179,7 +177,7 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
             Navigator.pushReplacement(
               context,
               PageRouteBuilder(
-                pageBuilder: (context, animation1, animation2) => const JobOfferHistoryScreen(),
+                pageBuilder: (context, animation1, animation2) => const HomeScreen(),
                 transitionDuration: Duration.zero,
                 reverseTransitionDuration: Duration.zero,
               ),
@@ -309,11 +307,6 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
                   onPressed: () async {
                     if (formKey.currentState!.validate()) {
                       // Since the id of the search profile need to receive from the server, a request will be sent to the server before creating locally
-                      apiServerCommunication.initApiCommunication();
-
-                      // Create the json with the advanced options
-                      String advancedSearchJson = "{\"job_distance\":\"" + _jobDistanceValue + "\", \"job_status\":\"" + _jobStatusValue + "\"}";
-                      LogManagement.logger.d("This is the advanced search json: " + advancedSearchJson);
 
                       // Determine the status of the search profile depending on if the search profile is valid or not
                       if (automaticAppliance) {
@@ -323,33 +316,26 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
                       }
 
                       // Send the resume to the server
-                      if (cvPath != "Aucun") {
-                        apiServerCommunication.uploadResumeFile(File(cvPath), FileManagement.getFilenameFromFullPath(cvPath));
-
-                        // Send the search profile to the server
-                        int newSearchProfileId = await apiServerCommunication.sendSearchProfile(searchProfileJobTitleController.value.text, searchProfileJobLocationController.value.text, FileManagement.getFilenameFromFullPath(cvPath), searchProfileWorkExperienceTitle.value.text, searchProfileWorkExperienceCompany.value.text, advancedSearchJson, searchProfileStatus);
+                      if (cvPath != "none") {
 
                         // Create a new entry in the database of SearchProfile Object
-                        SearchProfile searchProfile = SearchProfile(
-                            newSearchProfileId,
-                            UserInfoManagement.selectedUserId,
-                            searchProfileJobTitleController.value.text,
-                            searchProfileJobLocationController.value.text,
-                            searchProfileStatus,
-                            FileManagement.getFilenameFromFullPath(cvPath),
-                            searchProfileWorkExperienceCompany.value.text,
-                            searchProfileWorkExperienceTitle.value.text,
-                            advancedSearchJson
-                        );
-
-                        // Adding the profile if it does not exists
-                        SearchProfileBox.safeSearchProfileInsertion(searchProfile);
+                        UserInfoManagement.createSearchProfile({
+                          "location": searchProfileJobLocationController.value.text,
+                          "title": searchProfileJobTitleController.value.text,
+                          "contract": _jobStatusValue,
+                          "radius": _jobDistanceValue,
+                          "resume_path": FileManagement.getFilenameFromFullPath(cvPath),
+                          "status": searchProfileStatus,
+                          "check_date": "0",
+                          "user_experience_company": searchProfileWorkExperienceCompany.value.text,
+                          "user_experience_title": searchProfileWorkExperienceTitle.value.text,
+                        });
 
                         // Redirecting to the SearchProfileScreen
                         Navigator.pushReplacement(
                           context,
                           PageRouteBuilder(
-                            pageBuilder: (context, animation1, animation2) => const JobOfferHistoryScreen(),
+                            pageBuilder: (context, animation1, animation2) => const HomeScreen(),
                             transitionDuration: Duration.zero,
                             reverseTransitionDuration: Duration.zero,
                           ),

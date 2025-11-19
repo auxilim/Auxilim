@@ -1,11 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import 'JobOffer.dart';
 
 class FavoriteChangeNotifier with ChangeNotifier {
-  JobOffer jobOffer;
 
-  FavoriteChangeNotifier(this.jobOffer);
+  FavoriteChangeNotifier();
 
   bool get isFavorite => false;
 
