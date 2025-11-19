@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../Connexion/FrontEnd/LoginPageScreen.dart';
-import '../UserData/Backend/UserInfoManagement.dart';
-import '../main.dart';
+import 'LoginPageScreen.dart';
+import '../../UserData/Backend/UserInfoManagement.dart';
+import '../../main.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({Key? key}) : super(key: key);

@@ -11,7 +11,6 @@ import 'package:path/path.dart' as p;
 class FileManagement {
 
   static String _windowsUsername = Platform.environment['USERNAME']!;
-  static String log_folder = p.join("..", "logs");
 
   static String getPathFromFilePath(String fullPath) {
     // This method will separate the filename at the end to the rest of the path

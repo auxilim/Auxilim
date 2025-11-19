@@ -193,8 +193,9 @@ class UserInfoManagement {
   }
 
   // --- Scheduled Task ---
-  static bool get scheduledTask =>
-      _userInfoData['user_info']?['scheduled_task'] ?? {};
+  static Map<String, dynamic>? get scheduledTask {
+    return _userInfoData['user_info']?['scheduled_task'];
+  }
 
   static void updateScheduledTask(Map<String, dynamic> newTask) {
     if (_userInfoData['user_info']?['scheduled_task'] != null) {

@@ -15,13 +15,14 @@ class LogManagement {
    late File file;
    static late Logger logger;
    static String _baseLogFolder = "auxilim_client_log";
+   static String log_folder = p.join("..", "logs");
 
    LogManagement();
 
   Future<void> logInitialisation() async {
     // Create the client folder if not existing
-    if (!FileManagement.checkFileLocation(p.join(FileManagement.log_folder, _baseLogFolder))) {
-      FileManagement.createFolder(p.join(FileManagement.log_folder, _baseLogFolder));
+    if (!FileManagement.checkFileLocation(p.join(log_folder, _baseLogFolder))) {
+      FileManagement.createFolder(p.join(log_folder, _baseLogFolder));
     }
 
     await getDirectoryForLogRecord().whenComplete(
@@ -29,11 +30,6 @@ class LogManagement {
             FileOutput fileOutPut = FileOutput(file: file);
             ConsoleOutput consoleOutput = ConsoleOutput();
             List<LogOutput> multiOutput = [fileOutPut, consoleOutput];
-
-            // Checking if the folder that will hold the log file exists
-            final currentTimeDateFormat = DateTime.now();
-            String logFolder = await getLogFolder(currentTimeDateFormat);
-            await FileManagement.createFolder(logFolder);
 
             logger = Logger(
                 filter: ProductionFilter(),
@@ -58,18 +54,8 @@ class LogManagement {
     );
   }
 
-   Future<String> getLogFolder(DateTime time) async {
-     // This method will return the path of the log file of the day given as parameter
-
-     // Convert the day into the folder name
-     String lastFolderLogName = DateFormat('ddMMyyyy').format(time);
-     return p.join(await FileManagement.getTemporaryFolderPath(), _baseLogFolder, lastFolderLogName);
-   }
-
-
   Future<void> getDirectoryForLogRecord() async {
     final currentTimeDateFormat = DateTime.now();
-    String logFolder = await getLogFolder(currentTimeDateFormat);
 
     String lastFolderLogName = DateFormat('ddMMyyyy').format(currentTimeDateFormat);
 
@@ -79,10 +65,10 @@ class LogManagement {
     bool keepGoing = true;
     while (keepGoing) {
       // Build the report path
-      if (FileManagement.checkFileLocation(p.join(logFolder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"))) {
+      if (FileManagement.checkFileLocation(p.join(log_folder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"))) {
         ++index;
       } else {
-        file = File(p.join(logFolder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"));
+        file = File(p.join(log_folder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"));
         keepGoing = false;
       }
     }
@@ -100,7 +86,7 @@ class LogManagement {
      }
 
      // Collect the list of the log folder in the app directory
-     List<String> logDirectoryList = FileManagement.getEveryDirectoryInDirectory(p.join(await FileManagement.getTemporaryFolderPath(), _baseLogFolder));
+     List<String> logDirectoryList = FileManagement.getEveryDirectoryInDirectory(p.join(log_folder, _baseLogFolder));
 
      // Checking the value of UserInfoManagement lastLogUploadTime, converting the string value into date format
      final lastUploadTimeDateFormat = DateTime.parse(UserInfoManagement.clientLogSendDate);

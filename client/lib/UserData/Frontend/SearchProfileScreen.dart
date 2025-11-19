@@ -337,7 +337,7 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
             searchProfile["status"] = "E";
           }
 
-          UserInfoManagement.updateSearchProfile("1",
+          UserInfoManagement.updateSearchProfile(searchProfile["id"],
               {
             "location": searchProfileJobLocationController.value.text,
             "title": searchProfileJobTitleController.value.text,
@@ -366,7 +366,7 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
             backgroundColor: primaryColor,
-            title: Text("${searchProfile["status"]} à ${searchProfile["location"]}",
+            title: Text("${searchProfile["title"]} à ${searchProfile["location"]}",
                 style: TextStyle(color: Colors.white)),
             leading: IconButton(
                 icon: Icon(Icons.arrow_back, color: Colors.white),

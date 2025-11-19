@@ -1,6 +1,7 @@
 
 import 'dart:io';
 import 'dart:io' show Platform;
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:hive_flutter/adapters.dart';
 import 'package:window_manager/window_manager.dart';
@@ -10,7 +11,7 @@ import 'ApplianceQuestion/FrontEnd/ApplianceQuestionListScreen.dart';
 import 'DeviceManagement/FileManagement.dart';
 import 'DeviceManagement/LogManagement.dart';
 import 'JobOffer/BackEnd/JobOfferDB.dart';
-import 'LoadingScreen/SplashScreen.dart';
+import 'Connexion/FrontEnd/SplashScreen.dart';
 import 'Parameter/ParameterScreen.dart';
 import 'UserData/Backend/UserInfoManagement.dart';
 import 'package:path/path.dart' as p;
@@ -22,27 +23,26 @@ Future<void> initApp() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   // Check if the working folder exists
-  if (!FileManagement.checkFileLocation(await FileManagement.getWorkingPath())) {
+  /*if (!FileManagement.checkFileLocation(await FileManagement.getWorkingPath())) {
     FileManagement.createFolder(await FileManagement.getWorkingPath());
   }
-
-  // Enable the driver_extension
-  //enableFlutterDriverExtension();
-  await Hive.initFlutter(p.join(await FileManagement.getWorkingPath(), "hive_boxes"));
+   */
 
   // This is required to debug the web view with chrome
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialisation of UserInfoManagement to load the values in memory from a json file
+  await UserInfoManagement.init();
 
   // Initialisation of the log
   LogManagement logManagement = LogManagement();
   await logManagement.logInitialisation();
   LogManagement.logger.d("Success to init the log file.");
+  //await logManagement.serverLogSynchronisation();
 
   // Initialisation of the hive databases
   await ApplianceQuestionJson.init();
-
-  // Initialisation of UserInfoManagement to load the values in memory from a json file
-  await UserInfoManagement.init();
+  JobOfferDB.init();
 
   // Start the Auxilim Executable
   WindowsAuxilimNodeManagement windowsAuxilimNodeManagement = WindowsAuxilimNodeManagement();

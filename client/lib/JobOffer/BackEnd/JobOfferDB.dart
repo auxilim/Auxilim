@@ -4,7 +4,7 @@ import 'package:path/path.dart' as p;
 class JobOfferDB {
   static late final Database _db;
 
-  JobOfferDB() {
+  static void init() {
     _db = sqlite3.open(p.join("..", "data", "job_offers.db"));
     _createTable();
   }

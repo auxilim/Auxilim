@@ -31,10 +31,10 @@ class ParameterScreenState extends State<ParameterScreen> {
   Timer? _timer;
   int _counter = 0;
 
-  late String linkedinStatus;
-  late String indeedStatus;
-  late String linkedinOtp;
-  late String indeedOtp;
+  late final linkedinStatus;
+  late final indeedStatus;
+  late final linkedinOtp;
+  late final indeedOtp;
 
   // Define a common professional color palette
   final Color primaryColor = const Color(0xFF1565C0); // Bleu principal (deep blue)
@@ -55,10 +55,10 @@ class ParameterScreenState extends State<ParameterScreen> {
   @override
   void initState() {
     super.initState();
-    linkedinStatus = UserInfoManagement.getJobBoardStatus("linkedin")!;
-    indeedStatus = UserInfoManagement.getJobBoardStatus("indeed")!;
-    linkedinOtp = UserInfoManagement.getJobBoardOtp("linkedin")!;
-    indeedOtp = UserInfoManagement.getJobBoardOtp("indeed")!;
+    linkedinStatus = UserInfoManagement.getJobBoardStatus("linkedin");
+    indeedStatus = UserInfoManagement.getJobBoardStatus("indeed");
+    linkedinOtp = UserInfoManagement.getJobBoardOtp("linkedin");
+    indeedOtp = UserInfoManagement.getJobBoardOtp("indeed");
 
     // Refresh the page every 30 secs
     _timer = Timer.periodic(Duration(seconds: 30), (timer) {
@@ -355,6 +355,10 @@ class ParameterScreenState extends State<ParameterScreen> {
   }
 
   Widget defineIndeedIdentificationIssue() {
+    if (indeedStatus == null && indeedOtp == null) {
+      return SizedBox.shrink(); // Ne rien afficher
+    }
+
     if (indeedOtp != "none") {
       return SingleChildScrollView(
         child: Container(
@@ -433,6 +437,9 @@ class ParameterScreenState extends State<ParameterScreen> {
   }
 
   Widget defineLinkedinIdentificationIssue() {
+    if (linkedinStatus == null && linkedinOtp == null) {
+      return SizedBox.shrink();
+    }
     if (linkedinOtp != "none") {
       return SingleChildScrollView(
         child: Container(
@@ -601,7 +608,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               child: Icon(Icons.question_mark, color: iconClr)),
         ),
         Checkbox(
-          value: UserInfoManagement.scheduledTask,
+          value: UserInfoManagement.scheduledTask?["enabled"] == "n",
           onChanged: (value) {
             setState(() {
               UserInfoManagement.setElement("scheduled_task", value);
@@ -806,16 +813,19 @@ class ParameterScreenState extends State<ParameterScreen> {
               ),
               Column(
                 children: [
-                  buildIdentificationRow(
-                    label: "Identification Indeed",
-                    value: indeedStatus,
-                    iconBuilder: defineIndeedIdentificationIcon,
-                  ),
-                  buildIdentificationRow(
-                    label: "Identification Linkedin",
-                    value: linkedinStatus,
-                    iconBuilder: defineLinkedinIdentificationIcon,
-                  ),
+                  if (indeedStatus != null)
+                    buildIdentificationRow(
+                      label: "Identification Indeed",
+                      value: indeedStatus,
+                      iconBuilder: defineIndeedIdentificationIcon,
+                    ),
+
+                  if (linkedinStatus != null)
+                    buildIdentificationRow(
+                      label: "Identification Linkedin",
+                      value: linkedinStatus,
+                      iconBuilder: defineLinkedinIdentificationIcon,
+                    ),
                 ],
               ),
               Center(
