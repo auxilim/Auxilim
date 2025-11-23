@@ -1,4 +1,3 @@
-
 import 'package:intl/intl.dart';
 import 'package:logger/logger.dart';
 import 'dart:convert';
@@ -6,143 +5,95 @@ import 'dart:io';
 
 import '../ServerCommunication/ApiServerCommunication.dart';
 import '../UserData/Backend/UserInfoManagement.dart';
+import 'FileManagement.dart';
 
 import 'package:path/path.dart' as p;
 
-import 'FileManagement.dart';
-
 class LogManagement {
-   late File file;
-   static late Logger logger;
-   static String _baseLogFolder = "auxilim_client_log";
-   static String log_folder = p.join("..", "logs");
+  static late Logger logger;
 
-   LogManagement();
+  static String _defaultLogFile = "auxilim_client.log";
+  static String log_folder = p.join("..", "logs");
+  late File mainLogFile;
 
-  Future<void> logInitialisation() async {
-    // Create the client folder if not existing
-    if (!FileManagement.checkFileLocation(p.join(log_folder, _baseLogFolder))) {
-      FileManagement.createFolder(p.join(log_folder, _baseLogFolder));
+  LogManagement();
+
+  /// Appelée au démarrage de l'app :
+  /// - Envoie le log précédent s'il existe
+  /// - Crée un nouveau fichier de log
+  /// - Initialise le Logger
+  Future<void> initialize() async {
+    // Ensure logs folder exists
+    if (!FileManagement.checkFileLocation(log_folder)) {
+      FileManagement.createFolder(log_folder);
     }
 
-    await getDirectoryForLogRecord().whenComplete(
-          () async {
-            FileOutput fileOutPut = FileOutput(file: file);
-            ConsoleOutput consoleOutput = ConsoleOutput();
-            List<LogOutput> multiOutput = [fileOutPut, consoleOutput];
+    mainLogFile = File(p.join(log_folder, _defaultLogFile));
 
-            logger = Logger(
-                filter: ProductionFilter(),
-                // Use the default LogFilter (-> only log in debug mode)
-                printer: PrettyPrinter(
-                    methodCount: 2,
-                    // number of method calls to be displayed
-                    errorMethodCount: 8,
-                    // number of method calls if stacktrace is provided
-                    lineLength: 120,
-                    // width of the output
-                    colors: false,
-                    // Colorful log messages
-                    printEmojis: false,
-                    // Print an emoji for each log message
-                    printTime: true // Should each log print contain a timestamp
-                ),
-                // Use the PrettyPrinter to format and print log
-                output: MultiOutput(multiOutput) // send everything to console and to the file
-            );
-      },
+    // 1) Si un fichier auxilim_client.log existe déjà → le renvoyer avant d'écrire dessus
+    String logSentOutput;
+    if (mainLogFile.existsSync() && mainLogFile.lengthSync() > 0) {
+      logSentOutput =  await _archiveAndSendPreviousLog(mainLogFile);
+    } else {
+      logSentOutput = "No file to send";
+    }
+
+    // 2) On recrée un fichier vierge pour cette session
+    mainLogFile.writeAsStringSync("");
+
+    // 3) Installer le logger
+    logger = Logger(
+      filter: ProductionFilter(),
+      printer: PrettyPrinter(
+        methodCount: 2,
+        errorMethodCount: 8,
+        lineLength: 120,
+        colors: false,
+        printEmojis: false,
+        printTime: true,
+      ),
+      output: FileLogOutput(file: mainLogFile),
     );
+
+    logger.i("Log system initialised (fresh session).");
+    logger.d("This is the output to send the previous log file: " + logSentOutput);
   }
 
-  Future<void> getDirectoryForLogRecord() async {
-    final currentTimeDateFormat = DateTime.now();
+  /// Renomme + envoie le fichier précédent
+  Future<String> _archiveAndSendPreviousLog(File previousLog) async {
+    final now = DateTime.now();
+    final timestamp = DateFormat('ddMMyyyy_HHmmss').format(now);
 
-    String lastFolderLogName = DateFormat('ddMMyyyy').format(currentTimeDateFormat);
+    String archiveFilePath =
+    p.join(log_folder, "auxilim_client_$timestamp.log");
 
-    // The file name will be different for each execution of the app
-    // The file name will start with report- then the same name as the loth the date) and then the number index
-    int index = 0;
-    bool keepGoing = true;
-    while (keepGoing) {
-      // Build the report path
-      if (FileManagement.checkFileLocation(p.join(log_folder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"))) {
-        ++index;
-      } else {
-        file = File(p.join(log_folder, "report-" + lastFolderLogName + "-" + index.toString() + ".txt"));
-        keepGoing = false;
-      }
-    }
+    File archivedLog = previousLog.renameSync(archiveFilePath);
+
+    ApiServerCommunication api = ApiServerCommunication();
+    String logSentOutput = await api.uploadLogFile(
+      archivedLog,
+      p.basename(archivedLog.path),
+    );
+
+    return logSentOutput;
   }
-
-   Future<void> serverLogSynchronisation() async {
-     // This method will check if the logs need to be sent to the server
-     // Every 24 hours, the logs of the previous day need to be sent to the server
-     LogManagement.logger.d("Start of the method to send the android client log to the server.");
-
-     // Checking if the value is not 0, which means it's the first use of the app on this device
-     final currentTimeDateFormat = DateTime.now();
-     if (UserInfoManagement.clientLogSendDate == "0") {
-       UserInfoManagement.setElement("client_log_send_date", DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat));
-     }
-
-     // Collect the list of the log folder in the app directory
-     List<String> logDirectoryList = FileManagement.getEveryDirectoryInDirectory(p.join(log_folder, _baseLogFolder));
-
-     // Checking the value of UserInfoManagement lastLogUploadTime, converting the string value into date format
-     final lastUploadTimeDateFormat = DateTime.parse(UserInfoManagement.clientLogSendDate);
-     LogManagement.logger.d("The last time the log were uploaded: " + lastUploadTimeDateFormat.toString());
-
-     // Very log folder that is not the today need to be send to the server and deleted
-     for (String logDirectory in logDirectoryList) {
-       // Start to check if the log folder is not today log folder
-         LogManagement.logger.d("This log folder need to be sent to the server: " + logDirectory);
-
-         // Get the list of the files to sent
-         List<String> logFileToSent = FileManagement.getEveryFilesInDirectory(logDirectory);
-         LogManagement.logger.d("This is the number of files in this log directory: " + logFileToSent.length.toString());
-         
-         // Remove the current log file
-         if (logFileToSent.isNotEmpty) {
-           logFileToSent.removeLast();
-         }
-
-         // Upload every files in the log folder
-         ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-         for (String logFile in logFileToSent) {
-           await apiServerCommunication.uploadLogFile(File(logFile), FileManagement.getFilenameFromFullPath(logFile));
-           //File(logFile).delete();
-         }
-
-         // Change the value of UserInfoManagement lastLogUploadTime
-         UserInfoManagement.setElement("client_log_send_date", DateFormat('yyyy-MM-dd HH:mm:ss').format(currentTimeDateFormat));
-
-         LogManagement.logger.d("End of the method to send the android client log to the server and delete the log folder.");
-     }
-     LogManagement.logger.d("End of the log synchronisation.");
-   }
 }
-
 
 class FileLogOutput extends LogOutput {
   final File file;
-  final bool overrideExisting;
   final Encoding encoding;
 
   FileLogOutput({
     required this.file,
-    this.overrideExisting = false,
     this.encoding = utf8,
   });
 
   @override
   void output(OutputEvent event) {
-    // Afficher dans la console
     for (var line in event.lines) {
-      print(line);
-    }
-    // Écrire dans le fichier
-    if (file.existsSync()) {
-      file.writeAsStringSync(event.lines.join('\n') + '\n', mode: FileMode.append);
+      print(line); // console output
+      file.writeAsStringSync(line + '\n',
+          mode: FileMode.append, encoding: encoding);
     }
   }
 }

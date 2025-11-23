@@ -18,16 +18,14 @@ class ApiServerCommunication {
     _httpClient = client ?? http.Client();
   }
 
-  Future<void> uploadLogFile(File file, String fileName) async {
+  Future<String> uploadLogFile(File file, String fileName) async {
     // This method will send the list of the user query related to the search profile
     // The server will delete the other user query related to this user
     try {
-      LogManagement.logger.d(
-          "Start of the method to send the log file: " + fileName);
 
       // Prepare the parameter of the request
       Map<String, String> qParams = {
-        'userId': await NodeConfigManager.getConfigValue("id")
+        'nodeId': await NodeConfigManager.getConfigValue("id")
       };
 
       // Prepare the option to encode the params
@@ -42,17 +40,14 @@ class ApiServerCommunication {
 
       // Sending the request
       var response = await request.send();
-
       if (response.statusCode == 200) {
-        // Checking if the answer of the server allow the client to have the user info
-        LogManagement.logger.d("Success to send the log file.");
+        return "success";
       } else {
-        LogManagement.logger.e(
-            "Fail to send the log file. Response status code: " +
-                response.statusCode.toString());
+        return "error";
       }
+
     } on Exception catch (e) {
-      LogManagement.logger.e("HttpException: " + e.toString());
+      return"HttpException: " + e.toString();
     }
   }
 

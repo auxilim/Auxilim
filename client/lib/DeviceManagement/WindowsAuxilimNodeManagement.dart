@@ -11,16 +11,12 @@ class WindowsAuxilimNodeManagement {
 
   String getWindowsAuxilimNodeLocation() {
     // This method will provide the location of the Auxilim Executable
-    String currentPath = Directory.current.path;
-    List fullPathPart = currentPath.split("\\");
-    fullPathPart.remove("windows_client_data");
-    String auxilimNodeExecutablePath = p.join(fullPathPart.join("\\"), _auxilimNodeExecutableName);
 
-    if (FileManagement.checkFileLocation(auxilimNodeExecutablePath)) {
-      LogManagement.logger.d("Success to find the AuxilimNode executable: " + auxilimNodeExecutablePath);
-      return auxilimNodeExecutablePath;
+    if (FileManagement.checkFileLocation(_auxilimNodeExecutableName)) {
+      LogManagement.logger.d("Success to find the AuxilimNode executable: " + _auxilimNodeExecutableName);
+      return _auxilimNodeExecutableName;
     } else {
-      LogManagement.logger.e("Fail to find the AuxilimNode executable:" + auxilimNodeExecutablePath);
+      LogManagement.logger.e("Fail to find the AuxilimNode executable:" + _auxilimNodeExecutableName);
       return "";
     }
   }
@@ -29,13 +25,13 @@ class WindowsAuxilimNodeManagement {
     // Start the Auxilim Node Executable
     try {
       String auxilimNodeFilePath = getWindowsAuxilimNodeLocation();
-      //String auxilimNodeFilePath = "C:\\Users\\mouge\\AppData\\Auxilim\\AuxilimNode.exe";
 
       if (auxilimNodeFilePath != "") {
         LogManagement.logger.d("Success to find the Auxilim node executable. Path: " + auxilimNodeFilePath);
 
         // Start the Auxilim node executable in the AuxilimNode default folder
         var process = await Process.start(auxilimNodeFilePath, [], workingDirectory: FileManagement.getPathFromFilePath(auxilimNodeFilePath));
+        LogManagement.logger.d("The Auxilim process end with this exit code: " + await process.exitCode.toString());
 
         // Update the UserInfoManagement.auxilimNodeExecution value
       } else {

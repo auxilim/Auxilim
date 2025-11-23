@@ -183,3 +183,5 @@ pyrightconfig.json
 /windows_client_data/
 /logs
 /client/.dart_tool/
+/bin/output/
+/bin/Release/

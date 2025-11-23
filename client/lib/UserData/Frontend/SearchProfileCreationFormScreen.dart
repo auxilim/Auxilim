@@ -36,8 +36,8 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
   String searchProfileStatus = "E";
 
   // Search profile advanced search
-  String _jobDistanceValue = "25";
-  String _jobStatusValue = "all";
+  String _radius = "25";
+  String _contract = "all";
   bool _advancedOptionsDisplay = false;
 
   @override
@@ -97,10 +97,10 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
                   isExpanded: true,
                   onChanged: (newValue) {
                     setState(() {
-                      _jobDistanceValue = newValue!;
+                      _radius = newValue!;
                     });
                   },
-                  value: _jobDistanceValue,
+                  value: _radius,
                   items: jobDistanceItems,
                 ),
               ),
@@ -126,10 +126,10 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
                   isExpanded: true,
                   onChanged: (newValue) {
                     setState(() {
-                      _jobStatusValue = newValue!;
+                      _contract = newValue!;
                     });
                   },
-                  value: _jobStatusValue,
+                  value: _contract,
                   items: jobStatusItems,
                 ),
               ),
@@ -322,8 +322,8 @@ class ProfileCreationFormScreenState extends State<ProfileCreationFormScreen> {
                         UserInfoManagement.createSearchProfile({
                           "location": searchProfileJobLocationController.value.text,
                           "title": searchProfileJobTitleController.value.text,
-                          "contract": _jobStatusValue,
-                          "radius": _jobDistanceValue,
+                          "contract": _contract,
+                          "radius": _radius,
                           "resume_path": FileManagement.getFilenameFromFullPath(cvPath),
                           "status": searchProfileStatus,
                           "check_date": "0",

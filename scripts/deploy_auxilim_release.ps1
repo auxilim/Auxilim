@@ -15,30 +15,30 @@ $ssh_login = "adm_auxilim"
 
 # Deploy the node
 # Creating the folder
-ssh -o StrictHostKeyChecking=no -i Certificats\ssh_auxilim_private $ssh_login@$auxilim_url mkdir /var/lib/auxilim-files/node_packages/$release_version
+ssh -o StrictHostKeyChecking=no $ssh_login@$auxilim_url mkdir /var/lib/auxilim-files/node_packages/$release_version
 Write-Host "Succes de la creation du dossier /var/lib/auxilim-files/node_packages/$release_version"
 
 # Copy the node file to the release folder
-scp -o StrictHostKeyChecking=no -i Certificats\ssh_auxilim_private Installation\AuxilimNode.exe $ssh_login@${auxilim_url}:/var/lib/auxilim-files/node_packages/$release_version/new_release.exe
+scp -o StrictHostKeyChecking=no Installation\AuxilimNode.exe $ssh_login@${auxilim_url}:/var/lib/auxilim-files/node_packages/$release_version/new_release.exe
 Write-Host "Succes de l'envoi de l'executable Installation\AuxilimNode.exe"
 
 # Changing the version in the file
 if ($stable_version) {
-    ssh -o StrictHostKeyChecking=no -i Certificats\ssh_auxilim_private $ssh_login@$auxilim_url "echo $release_version > /var/lib/auxilim-files/node_packages/stable_version"
+    ssh -o StrictHostKeyChecking=no $ssh_login@$auxilim_url "echo $release_version > /var/lib/auxilim-files/node_packages/stable_version"
     Write-Host "Succes du changement du fichier version stable sur le serveur"
 }
 if ($experimental_version) {
-    ssh -o StrictHostKeyChecking=no -i Certificats\ssh_auxilim_private $ssh_login@$auxilim_url "echo $release_version > /var/lib/auxilim-files/node_packages/experimental_version"
+    ssh -o StrictHostKeyChecking=no $ssh_login@$auxilim_url "echo $release_version > /var/lib/auxilim-files/node_packages/experimental_version"
     Write-Host "Succes du changement du fichier version experimentale sur le serveur"
 }
 
 # Copy the installer file to the release folder
-scp -o StrictHostKeyChecking=no -i Certificats\ssh_auxilim_private Installation\output\AuxilimNodeInstaller.exe $ssh_login@${auxilim_url}:/var/lib/auxilim-files/windows_installer_auxilim/AuxilimNodeInstaller_$release_version.exe
+scp -o StrictHostKeyChecking=no Installation\output\AuxilimNodeInstaller.exe $ssh_login@${auxilim_url}:/var/lib/auxilim-files/windows_installer_auxilim/AuxilimNodeInstaller_$release_version.exe
 Write-Host "Succes de l'envoi de l'executable output\AuxilimNodeInstaller.exe"
 
 # Deploy the client
 # Creating the folder
-ssh -o StrictHostKeyChecking=no -i ..\Certificats\ssh_auxilim_private $ssh_login@$auxilim_url mkdir /var/lib/auxilim-files/client_packages/$release_version
+ssh -o StrictHostKeyChecking=no $ssh_login@$auxilim_url mkdir /var/lib/auxilim-files/client_packages/$release_version
 Write-Host "Succes de la creation du dossier /var/lib/auxilim-files/client_packages/$release_version"
 
 # Remove the old archive

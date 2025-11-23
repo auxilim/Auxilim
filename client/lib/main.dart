@@ -22,12 +22,6 @@ import '../DeviceManagement/WindowsAuxilimNodeManagement.dart';
 Future<void> initApp() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Check if the working folder exists
-  /*if (!FileManagement.checkFileLocation(await FileManagement.getWorkingPath())) {
-    FileManagement.createFolder(await FileManagement.getWorkingPath());
-  }
-   */
-
   // This is required to debug the web view with chrome
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -36,9 +30,8 @@ Future<void> initApp() async {
 
   // Initialisation of the log
   LogManagement logManagement = LogManagement();
-  await logManagement.logInitialisation();
+  await logManagement.initialize();
   LogManagement.logger.d("Success to init the log file.");
-  //await logManagement.serverLogSynchronisation();
 
   // Initialisation of the hive databases
   await ApplianceQuestionJson.init();

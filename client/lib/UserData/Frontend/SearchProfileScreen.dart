@@ -28,8 +28,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
   late TextEditingController searchProfileWorkExperienceTitleController;
   late TextEditingController searchProfileWorkExperienceCompanyController;
 
-  late String _jobDistanceValue;
-  late String _jobStatusValue;
+  late String _radius;
+  late String _contract;
   bool _advancedOptionsDisplay = false;
 
   final Color primaryColor = const Color(0xFF1976D2);
@@ -49,8 +49,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
     searchProfileWorkExperienceCompanyController =
         TextEditingController(text: searchProfile["user_experience_location"]);
 
-    _jobDistanceValue = searchProfile["radius"];
-    _jobStatusValue =searchProfile["contract"];
+    _radius = searchProfile["radius"];
+    _contract =searchProfile["contract"];
   }
 
   @override
@@ -92,8 +92,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
                   dropdownColor: Colors.white,
                   borderRadius: BorderRadius.circular(15),
                   isExpanded: true,
-                  onChanged: (val) => setState(() => _jobDistanceValue = val!),
-                  value: _jobDistanceValue,
+                  onChanged: (val) => setState(() => _radius = val!),
+                  value: _radius,
                   items: jobDistanceItems,
                 ),
               )
@@ -111,8 +111,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
                   dropdownColor: Colors.white,
                   borderRadius: BorderRadius.circular(15),
                   isExpanded: true,
-                  onChanged: (val) => setState(() => _jobStatusValue = val!),
-                  value: _jobStatusValue,
+                  onChanged: (val) => setState(() => _contract = val!),
+                  value: _contract,
                   items: jobStatusItems,
                 ),
               )
@@ -339,8 +339,8 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
               {
             "location": searchProfileJobLocationController.value.text,
             "title": searchProfileJobTitleController.value.text,
-            "contract": _jobStatusValue,
-            "radius": _jobDistanceValue,
+            "contract": _contract,
+            "radius": _radius,
             "resume_path": searchProfile['resume_path'],
             "status": searchProfile["status"],
             "check_date": "0",
