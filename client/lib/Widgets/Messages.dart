@@ -12,7 +12,7 @@ class Messages {
           Center(
             child: Padding(
                 padding: EdgeInsets.all(8.0),
-                child: Image(image: AssetImage('assets/images/surveillance.png')
+                child: Image(image: AssetImage('../assets/images/surveillance.png')
                 )
             ),
           ),
@@ -39,7 +39,7 @@ class Messages {
             Center(
               child: Padding(
                 padding: EdgeInsets.all(8.0),
-                child: Image(image: AssetImage('assets/images/internal_server_error.png')
+                child: Image(image: AssetImage('../assets/images/internal_server_error.png')
                 )
               ),
             ),
@@ -70,7 +70,7 @@ class Messages {
               Center(
                 child: Padding(
                   padding: EdgeInsets.all(8.0),
-                  child: Image(image: AssetImage('assets/images/Brazuca_Planning.png')
+                  child: Image(image: AssetImage('../assets/images/Brazuca_Planning.png')
 
                 ),
               ),

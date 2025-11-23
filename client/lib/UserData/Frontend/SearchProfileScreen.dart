@@ -28,8 +28,6 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
   late TextEditingController searchProfileWorkExperienceTitleController;
   late TextEditingController searchProfileWorkExperienceCompanyController;
 
-  ApiServerCommunication _apiServerCommunication = ApiServerCommunication();
-
   late String _jobDistanceValue;
   late String _jobStatusValue;
   bool _advancedOptionsDisplay = false;
@@ -365,17 +363,38 @@ class _SearchProfileScreenState extends State<SearchProfileScreen> {
     return Scaffold(
         backgroundColor: const Color(0xFFF5F5F5),
         appBar: AppBar(
-            backgroundColor: primaryColor,
-            title: Text("${searchProfile["title"]} à ${searchProfile["location"]}",
-                style: TextStyle(color: Colors.white)),
-            leading: IconButton(
-                icon: Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () => Navigator.pushReplacement(
-                    context,
-                    PageRouteBuilder(
-                        pageBuilder: (c, a1, a2) =>
-                        const HomeScreen(),
-                        transitionDuration: Duration.zero)))),
+          backgroundColor: primaryColor,
+          title: Text(
+            "${searchProfile["title"]} à ${searchProfile["location"]}",
+            style: const TextStyle(color: Colors.white),
+          ),
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.pushReplacement(
+              context,
+              PageRouteBuilder(
+                pageBuilder: (c, a1, a2) => const HomeScreen(),
+                transitionDuration: Duration.zero,
+              ),
+            ),
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.delete, color: Colors.white),
+              onPressed: () {
+                UserInfoManagement.deleteSearchProfile(searchProfile["id"]);
+
+                Navigator.pushReplacement(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (c, a1, a2) => const HomeScreen(),
+                    transitionDuration: Duration.zero,
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
         body: Hero(
             tag: "jobOfferTitle${searchProfile["status"]}",
             child: ListView(children: [

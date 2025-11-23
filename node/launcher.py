@@ -161,10 +161,11 @@ class Launcher:
             # Check/Creation of default Auxilim folder
             cls.default_folder = os.getcwd()
 
-            if not os.path.isfile(cls.json_registry.user_info_path):
+            if not os.path.isfile(cls.json_registry.node_config_path):
                 cls.json_registry.init_node_config()
 
-            if not os.path.isfile(cls.json_registry.node_config_path):
+            if not os.path.isfile(cls.json_registry.user_info_path):
+                cls.logger.debug("The user info file does not exist.")
                 cls.json_registry.init_user_info()
 
             if not os.path.isfile(cls.json_registry.questions_path):
@@ -177,18 +178,13 @@ class Launcher:
             cls.file_format = define_current_format()
             #cls.file_format = "exe" # debug only
 
-            if not cls.json_registry.user_info_data:
-                # The file does not exist because it's the first run
-                cls.json_registry.init_user_info()
-            cls.client_id = cls.json_registry.get_user_info("id")
-
             # Send a signal to the server that this node is ok
             cls.auxilim_api.daily_server_check(cls.json_registry.get_node_config('id'), cls.json_registry.get_user_info('id'))
 
             # On the first connection, if the id is 0 and the client did not complete the account creation yet
             # No run since the account creation
             # run on the python command line
-            if cls.client_id == "0":
+            if cls.json_registry.get_user_info("id") == "0":
                 if cls.file_format == "py":
                     cls.command_line_account_setup()
                 else:

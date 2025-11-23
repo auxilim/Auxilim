@@ -19,7 +19,7 @@ class CustomNavyBar extends StatefulWidget {
 class _CustomNavyBarState extends State<CustomNavyBar> {
   _CustomNavyBarState({required this.currentIndex});
   int currentIndex;
-  late final int questionsCount = ApplianceQuestionJson.countQuestions();
+  late final int questionsCount = ApplianceQuestionJson.getAllUnAnsweredQuestions().length;
 
   void _onItemTapped(int index) {
     setState(() {
@@ -74,7 +74,7 @@ class _CustomNavyBarState extends State<CustomNavyBar> {
                   shape: BoxShape.circle,
                   color: Colors.red
               ),
-              child: Image.asset('assets/icons/exclamation-mark.png',
+              child: Image.asset('../assets/icons/exclamation-mark.png',
                 fit: BoxFit.contain,
                 width: 20,)
           ),

@@ -1,12 +1,20 @@
 import 'package:flutter/material.dart';
 
-import '../../ServerCommunication/ApiServerCommunication.dart';
-import '../../UserData/Backend/UserInfoManagement.dart';
 import '../../UserData/Frontend/HomeScreen.dart';
-import 'LoginPageScreen.dart';
+import '../../UserData/Backend/UserInfoManagement.dart';
+
+const primaryColor = Color(0xFF1976D2);
+const primaryVariant = Color(0xFF0D47A1);
+const secondaryColor = Color(0xFFFFB300);
+const secondaryVariant = Color(0xFFFF8F00);
+const backgroundColor = Color(0xFFF5F5F5);
+const surfaceColor = Color(0xFFFFFFFF);
+const textPrimary = Color(0xFF212121);
+const textSecondary = Color(0xFF757575);
+const successColor = Color(0xFF388E3C);
+const errorColor = Color(0xFFD32F2F);
 
 class RegisterPageScreen extends StatefulWidget {
-
   const RegisterPageScreen({Key? key, required this.role}) : super(key: key);
   final String role;
 
@@ -34,299 +42,162 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
     super.dispose();
   }
 
+  InputDecoration _buildInputDecoration(String label) {
+    return InputDecoration(
+      labelText: label,
+      filled: true,
+      fillColor: surfaceColor,
+      labelStyle: TextStyle(color: textSecondary),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide.none,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Scaffold(
-        appBar: AppBar(
-            title: Row(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.center,
-                children: <Widget>[
-                  LimitedBox(
-                    child: IconButton(
-                      icon: const Icon(Icons.arrow_back, color: Colors.white),
-                      onPressed: () {
-                        // Redirecting the user to the history screen
-                        Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        title: const Text(
+          "Inscription",
+          style: TextStyle(color: surfaceColor),
+        ),
+        backgroundColor: primaryColor,
+        elevation: 2,
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
+        child: Card(
+          color: surfaceColor,
+          elevation: 5,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Form(
+              key: formKey,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextFormField(
+                          controller: userLastNameController,
+                          decoration: _buildInputDecoration("Nom"),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) return 'Veuillez renseigner votre nom';
+                            if (value.length <= 1) return "Nom invalide";
+                            return null;
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextFormField(
+                          controller: userNameController,
+                          decoration: _buildInputDecoration("Prénom"),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) return 'Veuillez renseigner votre prénom';
+                            if (value.length <= 1) return "Prénom invalide";
+                            return null;
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: userEmailController,
+                    decoration: _buildInputDecoration("Email"),
+                    keyboardType: TextInputType.emailAddress,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return 'Veuillez renseigner votre email';
+                      if (!value.contains('@')) return 'Email invalide';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: userPhoneNumberController,
+                    decoration: _buildInputDecoration("Téléphone"),
+                    keyboardType: TextInputType.phone,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return 'Veuillez renseigner votre numéro';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: userCityController,
+                    decoration: _buildInputDecoration("Ville"),
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return 'Veuillez renseigner votre ville';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 15),
+                  TextFormField(
+                    controller: userPasswordController,
+                    decoration: _buildInputDecoration("Mot de passe"),
+                    obscureText: true,
+                    validator: (value) {
+                      if (value == null || value.isEmpty) return 'Veuillez renseigner votre mot de passe';
+                      if (value.length <= 6) return 'Le mot de passe doit faire au moins 6 caractères';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 25),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      icon: const Icon(Icons.person_add),
+                      label: const Text("Confirmer"),
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 15),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        backgroundColor: primaryColor,
+                        foregroundColor: surfaceColor,
+                      ),
+                      onPressed: () async {
+                        if (formKey.currentState!.validate()) {
+                          UserInfoManagement.setElement("id", "1");
+                          UserInfoManagement.setElement("name", userNameController.value.text);
+                          UserInfoManagement.setElement("lastname", userLastNameController.value.text);
+                          UserInfoManagement.setElement("mail", userEmailController.value.text);
+                          UserInfoManagement.setElement("phone_number", userPhoneNumberController.value.text);
+                          UserInfoManagement.setElement("city", userCityController.value.text);
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                widget.role == "admin"
+                                    ? "Compte utilisateur créé et rattaché"
+                                    : "Compte créé avec succès",
+                                style: TextStyle(color: surfaceColor),
+                              ),
+                              backgroundColor: successColor,
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+
+                          Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(builder: (context) => const HomeScreen()));
+                        }
                       },
                     ),
-                  ),
-                  LimitedBox(
-                      maxWidth: 300,
-                      child: const Text("       Inscription"),
                   )
-
-                ]
-            )
+                ],
+              ),
+            ),
+          ),
         ),
-        body: Container(
-                padding: const EdgeInsets.all(10),
-                child: Form(
-                  key: formKey,
-                    child: ListView (
-
-                        children: [
-                        Row (
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
-                        children: [
-                          Flexible(
-                            fit: FlexFit.tight,
-                            child: TextFormField(
-                              controller: userLastNameController,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Veuillez renseigner votre nom de famille';
-                                } else if (value.length <= 1) {
-                                  return "Le nom n'est pas valide";
-                                } else {
-                                  // This value must be null to be valid
-                                  return null;
-                                }
-                              },
-                              decoration: InputDecoration(
-                                labelText: 'Nom',
-                                fillColor: Colors.transparent,
-                                filled: true,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(10.0),
-                                    borderSide: const BorderSide(
-                                      color: Colors.white,
-                                    )),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10.0),
-                          Flexible(
-                            fit: FlexFit.tight,
-                            child: TextFormField(
-                              controller: userNameController,
-                              validator: (value) {
-                                if (value == null || value.isEmpty) {
-                                  return 'Veuillez renseigner votre prénom';
-                                } else if (value.length <= 1) {
-                                  return "Le prénom n'est pas valide";
-                                } else {
-                                  // This value must be null to be valid
-                                  return null;
-                                }
-                              },
-                              decoration: InputDecoration(
-                                fillColor: Colors.transparent,
-                                filled: true,
-                                labelText: 'Prénom',
-                                border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(10.0),
-                                  borderSide: const BorderSide(
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                        const SizedBox(height: 20.0),
-
-                        TextFormField(
-                        controller: userEmailController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez renseigner votre email';
-                          } else if (value.length <= 1) {
-                            return "L'adresse email n'est pas valide";
-                          } else {
-                            // This value must be null to be valid
-                            return null;
-                          }
-                        },
-                        decoration: InputDecoration(
-                          fillColor: Colors.transparent,
-                          filled: true,
-                          labelText: 'Email',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10.0),
-                            borderSide: const BorderSide(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                        const SizedBox(height: 20.0),
-
-                        TextFormField(
-                        controller: userPhoneNumberController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez renseigner votre numéro de téléphone';
-                          } else if (value.length <= 1) {
-                            return "Le numéro de téléphone n'est pas valide";
-                          } else {
-                            // This value must be null to be valid
-                            return null;
-                          }
-                        },
-                        decoration: InputDecoration(
-                          fillColor: Colors.transparent,
-                          filled: true,
-                          labelText: 'Téléphone',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10.0),
-                            borderSide: const BorderSide(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                        const SizedBox(height: 20.0),
-
-                      TextFormField(
-                        controller: userCityController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez renseigner votre ville';
-                          } else if (value.length <= 1) {
-                            return "La ville n'est pas valide";
-                          } else {
-                            // This value must be null to be valid
-                            return null;
-                          }
-                        },
-                        decoration: InputDecoration(
-                          fillColor: Colors.transparent,
-                          filled: true,
-                          labelText: 'Ville',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10.0),
-                            borderSide: const BorderSide(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20.0),
-
-                      TextFormField(
-                        controller: userPasswordController,
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez renseigner votre mot de passe';
-                          } else if (value.length <= 6) {
-                            return "Le mot de passe doit comporter au moins 6 caractères";
-                          } else {
-                            // This value must be null to be valid
-                            return null;
-                          }
-                        },
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          fillColor: Colors.transparent,
-                          filled: true,
-                          labelText: 'Mot de passe',
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10.0),
-                            borderSide: const BorderSide(
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20.0),
-
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                maximumSize: const Size(170.0, 90.0), backgroundColor: Colors.blue,
-                                minimumSize: const Size(10.0, 40.0),
-                                shape: const StadiumBorder(),
-                              ),
-                              onPressed: () async {
-                                // Initialisation of the request class object
-                                final ApiServerCommunication apiServerCommunication = ApiServerCommunication();
-
-                                // Since the register screen can be launched from either user or admin
-                                if (widget.role == "user") {
-                                  // Sending the request to the server to check if the inscription is valid
-                                  if (formKey.currentState!.validate()) {
-                                    UserInfoManagement.createNewUser(
-                                      name:  userNameController.value.text,
-                                      lastname: userLastNameController.value.text,
-                                      mail: userEmailController.value.text,
-                                      phoneNumber: userPhoneNumberController.value.text,
-                                      city: userCityController.value.text,
-                                    );
-
-                                    // Redirect the user to the login page and add snack bar
-                                    const snackBar = SnackBar(
-                                        content: Text("Votre compte a été crée. Vous pouvez vous commencer."),
-                                        duration: Duration(milliseconds: 3000)
-                                    );
-                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-                                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                                  } else {
-                                    const snackBar = SnackBar(
-                                        content: Text("Impossible de créer le compte."),
-                                        duration: Duration(milliseconds: 3000)
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                                  }
-                                } else if (widget.role == "admin") {
-                                  // Sending the request to the server to check if the inscription is valid
-
-                                  if (formKey.currentState!.validate()) {
-
-                                    // Send a request to the server to attach the user to the admin account
-                                    // String newRelatedUserId = await apiServerCommunication.attachUserToAdminAccount(UserInfoManagement.userId, userToAttachId);
-                                    String newRelatedUserId = "";
-
-                                    // Update the value of relatedUserId
-                                    //UserInfoManagement.relatedUserId = newRelatedUserId;
-                                    //UserInfoManagement.writeUserInfoToJsonFile();
-                                    await UserInfoManagement.init();
-
-                                    // Redirect the user to the login page and add snack bar
-                                    const snackBar = SnackBar(
-                                        content: Text("Le compte utilisateur a été crée et rattaché à votre compte."),
-                                        duration: Duration(milliseconds: 3000)
-                                    );
-                                    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const HomeScreen()));
-                                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                                  } else {
-                                    const snackBar = SnackBar(
-                                        content: Text("Impossible de créer le compte."),
-                                        duration: Duration(milliseconds: 3000)
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                                  }
-                                }
-
-                              },
-                              child: Row(
-                                mainAxisAlignment:
-                                MainAxisAlignment.spaceBetween,
-                                //crossAxisAlignment: CrossAxisAlignment.center,
-                                children: const [
-                                  Text('Confirmer'),
-                                  Icon(
-                                    Icons.content_paste_rounded,
-                                    color: Colors.white,
-                                  ),
-                                ],
-                              )),
-                        ],
-                      ),
-                  ]
-                  )
-                )
-              )
-      )
+      ),
     );
   }
 }

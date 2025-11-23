@@ -328,7 +328,7 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
       }
     }
 
-    Future<void> sendUserDataWithApi() async {
+    Future<void> RegisterUserAnswer() async {
       // This method will collect every data to send the user answer to the server
 
       // Initialize the api communication object
@@ -351,15 +351,14 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
       } else if (_questionType == "date") {
         userData = dateController.text;
       } else if (_questionType == "upload") {
-        userData = FileManagement.getFilenameFromFullPath(_filePath);
-
-        // The file it self need to be sent to the server
-
+        userData = _filePath;
       } else{
         userData = "unknown";
       }
 
-        }
+      // Update the question json
+      await ApplianceQuestionJson.updateUserAnswer(widget.applianceQuestion, userData);
+    }
 
     return Scaffold(
         floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
@@ -403,10 +402,10 @@ class _ApplianceQuestionScreenState extends State<ApplianceQuestionScreen> {
         elevation: 5.0,
         onPressed: () async {
           // Send this appliance question to the server
-          await sendUserDataWithApi();
+          await RegisterUserAnswer();
 
           // Delete this appliance question from hive
-          LogManagement.logger.d("The user pressed the button and this question will be deleted: " + widget.applianceQuestion["id"]);
+          LogManagement.logger.d("The user pressed the button and this question will be completed: " + widget.applianceQuestion["id"]);
 
           // Redirecting to the appliance question list
           Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const ApplianceQuestionListScreen()));

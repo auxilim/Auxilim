@@ -1,17 +1,18 @@
+import 'package:auxilim_client/Connexion/FrontEnd/RegisterPageScreen.dart';
 import 'package:flutter/material.dart';
 
 import 'LoginPageScreen.dart';
 import '../../UserData/Backend/UserInfoManagement.dart';
 import '../../main.dart';
 
-class SplashScreen extends StatefulWidget {
-  const SplashScreen({Key? key}) : super(key: key);
+class LoadingScreen extends StatefulWidget {
+  const LoadingScreen({Key? key}) : super(key: key);
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  State<LoadingScreen> createState() => _LoadingScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _LoadingScreenState extends State<LoadingScreen> {
 
   @override
   void initState() {
@@ -21,12 +22,14 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> chooseNextPageRoute() async {
     await Future.delayed(const Duration(milliseconds: 1500), () {});
-    /*if (await UserInfoManagement.readUserInfoJson()) {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuxilimMainWidget()));
+
+    // To check if the user need to create an account, the user id must not be 0
+    await UserInfoManagement.init();
+    if (UserInfoManagement.id == "0") {
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const RegisterPageScreen(role: "user")));
     } else {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const LoginPageScreen()));
-    }*/
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuxilimMainWidget()));
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (context) => const AuxilimMainWidget()));
+    }
   }
 
   @override

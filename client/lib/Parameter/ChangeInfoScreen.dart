@@ -60,7 +60,7 @@ class _ChangeInfoScreenState extends State<ChangeInfoScreen> {
           child: Container(
           decoration: const BoxDecoration(
           image: DecorationImage(
-            image: AssetImage('assets/images/page_blanche.png'),
+            image: AssetImage('../assets/images/page_blanche.png'),
             fit: BoxFit.cover,
             ),
           ),

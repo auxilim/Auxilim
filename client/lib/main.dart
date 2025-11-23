@@ -11,7 +11,7 @@ import 'ApplianceQuestion/FrontEnd/ApplianceQuestionListScreen.dart';
 import 'DeviceManagement/FileManagement.dart';
 import 'DeviceManagement/LogManagement.dart';
 import 'JobOffer/BackEnd/JobOfferDB.dart';
-import 'Connexion/FrontEnd/SplashScreen.dart';
+import 'Connexion/FrontEnd/LoadingScreen.dart';
 import 'Parameter/ParameterScreen.dart';
 import 'UserData/Backend/UserInfoManagement.dart';
 import 'package:path/path.dart' as p;
@@ -98,7 +98,7 @@ class AuxilimMain extends StatelessWidget {
       theme: ThemeData(
         primarySwatch: Colors.blue,
       ),
-      home:  const SplashScreen(),
+      home:  const LoadingScreen(),
     );
   }
 }

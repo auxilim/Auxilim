@@ -17,7 +17,7 @@ class ApplianceQuestionListScreen extends StatefulWidget {
 
 class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen> {
   final ScrollController _scrollController = ScrollController();
-  late final List<Map<String, dynamic>> _applianceQuestionsList;
+  List<Map<String, dynamic>> _applianceQuestionsList = [];
 
   @override
   void dispose() {
@@ -26,7 +26,7 @@ class ApplianceQuestionListScreenState extends State<ApplianceQuestionListScreen
 
   Future<void> collectApplianceQuestion() async {
     LogManagement.logger.d("Start of the appliance question collector.");
-    _applianceQuestionsList = ApplianceQuestionJson.getAllQuestions();
+    _applianceQuestionsList = ApplianceQuestionJson.getAllUnAnsweredQuestions();
   }
 
   @override

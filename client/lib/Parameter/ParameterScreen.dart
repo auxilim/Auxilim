@@ -608,10 +608,18 @@ class ParameterScreenState extends State<ParameterScreen> {
               child: Icon(Icons.question_mark, color: iconClr)),
         ),
         Checkbox(
-          value: UserInfoManagement.scheduledTask?["enabled"] == "n",
+          value: UserInfoManagement.scheduledTask?["enabled"] == "y",
           onChanged: (value) {
             setState(() {
-              UserInfoManagement.setElement("scheduled_task", value);
+              final current = UserInfoManagement.scheduledTask ?? {};
+
+              // On crée un nouveau Map sans toucher aux autres clés (comme interval)
+              final updated = {
+                ...current,
+                "enabled": (value ?? false) ? "y" : "n",
+              };
+
+              UserInfoManagement.updateScheduledTask(updated);
             });
           },
         ),

@@ -19,10 +19,24 @@ class ApplianceQuestionJson {
     return jsonDecode(content);
   }
 
-  static List<Map<String, dynamic>> getAllQuestions() {
+  static Future<void> saveJsonToFile() async {
+    final file = File(question_json_path);
+
+    // Création du JSON avec indentation (beau et lisible)
+    final encodedJson = const JsonEncoder.withIndent('  ').convert(jsonData);
+
+    // Écriture dans le fichier
+    await file.writeAsString(encodedJson);
+  }
+
+  static List<Map<String, dynamic>> getAllUnAnsweredQuestions() {
     final questions = jsonData['questions'] as Map<String, dynamic>;
 
-    return questions.entries.map((entry) {
+    return questions.entries
+    // Filtre : on ne garde que ceux où user_answer == "none"
+        .where((entry) => entry.value["user_answer"] == "none")
+    // Transforme chaque entrée en Map propre
+        .map((entry) {
       return {
         "id": entry.key,
         "text": entry.value["text"],
@@ -30,17 +44,43 @@ class ApplianceQuestionJson {
         "answer_proposition": entry.value["answer_proposition"],
         "user_answer": entry.value["user_answer"],
       };
-    }).toList();
+    })
+        .toList();
   }
+
 
   static List parseApplianceQuestionPropositions(Map<String, dynamic> applianceQuestion) {
     return applianceQuestion["answer_proposition"].split(";");
   }
 
-  static int countQuestions() {
-    if (!jsonData.containsKey('questions')) return 0;
-    final questions = jsonData['questions'] as Map<String, dynamic>;
-    return questions.length;
+  static Future<void> updateUserAnswer(
+      Map<String, dynamic> question, String newAnswer) async {
+    // Récupère l'id (ex: "q_0")
+    final questionId = question["id"];
+
+    if (questionId == null) {
+      throw Exception("La question ne contient pas de clé 'id'.");
+    }
+
+    // Vérifie que 'questions' existe dans jsonData
+    if (!jsonData.containsKey("questions")) {
+      throw Exception("Le JSON ne contient pas la clé 'questions'.");
+    }
+
+    final questions = jsonData["questions"] as Map<String, dynamic>;
+
+    // Vérifie que la question existe
+    if (!questions.containsKey(questionId)) {
+      throw Exception("Aucune question trouvée avec l'id : $questionId");
+    }
+
+    // Mise à jour du user_answer dans le JSON en mémoire
+    jsonData['questions'][questionId]["user_answer"] = newAnswer;
+
+    // Sauvegarde dans le fichier
+    await saveJsonToFile();
   }
+
+
 
 }

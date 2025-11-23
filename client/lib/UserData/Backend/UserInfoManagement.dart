@@ -44,44 +44,9 @@ class UserInfoManagement {
     }
   }
 
-  // --- Création d'un nouvel utilisateur ---
-  static Map<String, dynamic> createNewUser({
-    required String name,
-    required String lastname,
-    required String mail,
-    String phoneNumber = "",
-    String city = "",
-    String country = "",
-    String role = "user",
-  }) {
-    final newUserData = {
-      "user_info": {
-        "name": name,
-        "lastname": lastname,
-        "mail": mail,
-        "phone_number": phoneNumber,
-        "city": city,
-        "country": country,
-        "last_log_upload": "",
-        "role": role,
-        "associated_node_id": "",
-        "version": "",
-        "node_execution": "",
-        "client_log_send_date": "0",
-        "scheduled_task": "no",
-        "job_board_identification": {},
-        "search_profile": {}
-      }
-    };
-
-    _userInfoData = newUserData;
-
-    saveToFile(); // 🔥 Sauvegarde automatique
-
-    return newUserData["user_info"] as Map<String, dynamic>;
-  }
-
   // --- Accès aux éléments de base ---
+  static String get id =>
+      _userInfoData['user_info']?['id']?.toString() ?? '';
   static String get name =>
       _userInfoData['user_info']?['name']?.toString() ?? '';
   static String get lastname =>
@@ -110,8 +75,24 @@ class UserInfoManagement {
   }
 
   // --- Search Profiles ---
-  static Map<String, dynamic> get searchProfiles =>
-      _userInfoData['user_info']?['search_profile'] ?? {};
+  static Map<String, dynamic> get searchProfiles {
+    final raw = _userInfoData['user_info']?['search_profile'];
+
+    if (raw == null) return {};
+
+    // On génère une nouvelle map avec l'id ajouté dans chaque profil
+    final Map<String, dynamic> result = {};
+
+    raw.forEach((key, value) {
+      // value est un Map<String, dynamic> (un profil)
+      final profile = Map<String, dynamic>.from(value);
+      profile['id'] = key; // On ajoute l'id ici
+
+      result[key] = profile;
+    });
+
+    return result;
+  }
 
   static Map<String, dynamic>? getSearchProfileById(String id) {
     return searchProfiles[id];
@@ -140,6 +121,18 @@ class UserInfoManagement {
     saveToFile(); // 🔥
 
     return newProfile;
+  }
+
+  static void deleteSearchProfile(String id) {
+    final profiles = _userInfoData['user_info']?['search_profile'];
+
+    if (profiles == null) return;
+
+    if (profiles.containsKey(id)) {
+
+      profiles.remove(id);
+      saveToFile(); // 🔥 Sauvegarde dans le JSON
+    }
   }
 
   static bool checkSearchProfileConformity(Map<String, dynamic> searchProfile) {
