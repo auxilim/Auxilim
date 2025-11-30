@@ -105,7 +105,7 @@ class AuxilimApi:
             parameter = {'errorMessage': error_message,
                          'element_registry': element_registry,
                          'jobOfferId': job_offer_id}
-            return requests.post(self.auxilim_base_url + "upload_node_log_file", files=files, params=parameter, timeout=5)
+            return requests.post(self.auxilim_base_url + "upload_browser_error_report", files=files, params=parameter, timeout=5)
 
     @AuxilimErrorManagement.safe_api_action("increment_captcha_detection")
     def increment_captcha_detection(self, node_id):

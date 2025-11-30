@@ -218,46 +218,73 @@ class WebNavigator:
 
     async def get_css_selector_from_element(self, element: "Element | Tag | str") -> str | None:
         """
-        Generate a robust CSS selector from either a browser_use Element or a local HTML tag.
-        Supports:
-          - browser_use.Element (async, needs CDP access)
-          - bs4.Tag or HTML string (local parsing)
+        Generate a robust CSS selector from either a browser_use Element or an HTML tag.
+        Now protected against CDP timeouts and unstable DOM calls.
         """
         try:
-            # --- Case 1: if it's already a BeautifulSoup Tag or raw HTML ---
+            # -------------------------------------------------------
+            # CASE 1️⃣ BeautifulSoup Tag OR raw HTML
+            # -------------------------------------------------------
             if isinstance(element, Tag) or isinstance(element, str):
                 if isinstance(element, str):
                     soup = BeautifulSoup(element, "html.parser")
-                    element = soup.find()  # take the first tag if raw HTML
+                    element = soup.find()
+                    if not element:
+                        return None
 
                 node_name = element.name.lower()
                 attr_dict = element.attrs or {}
-            # --- Case 2: browser_use.Element ---
+
+            # -------------------------------------------------------
+            # CASE 2️⃣ browser_use.Element → CDP requests (danger zone)
+            # -------------------------------------------------------
             else:
-                await element._client.send.DOM.getDocument(params={"depth": 0}, session_id=element._session_id)
-                node_id = await element._get_node_id()
+                # Pré-check : si l'élément n'a pas exactement les bonnes propriétés, on évite un crash
+                if not hasattr(element, "_client") or not hasattr(element, "_session_id"):
+                    self.logger.warning("Invalid element: missing CDP client/session")
+                    return None
+
+                # Obtenir le nodeId (protégé)
+                try:
+                    node_id = await self._safe_cdp_call(
+                        element._get_node_id
+                    )
+                except Exception:
+                    return None
+
                 if not node_id:
                     return None
 
-                node_info = await element._client.send.DOM.describeNode(
-                    params={"nodeId": node_id, "depth": 0},
-                    session_id=element._session_id,
-                )
+                # Récupérer les infos du nœud
+                try:
+                    node_info = await self._safe_cdp_call(
+                        element._client.send.DOM.describeNode,
+                        params={"nodeId": node_id, "depth": 0},
+                        session_id=element._session_id
+                    )
+                except Exception:
+                    return None
+
                 node = node_info.get("node", {})
                 node_name = node.get("nodeName", "").lower()
+
                 attrs = node.get("attributes", [])
                 attr_dict = {attrs[i]: attrs[i + 1] for i in range(0, len(attrs), 2)} if attrs else {}
 
-            # ---------------------
-            #  CSS generation logic
-            # ---------------------
+            # -------------------------------------------------------
+            # CSS GENERATION
+            # -------------------------------------------------------
 
-            # 1️⃣ Use ID if available
+            # 1️⃣ id
             if "id" in attr_dict:
-                return f"{node_name}#{attr_dict['id']}"
+                raw_id = str(attr_dict["id"])
+                if re.match(r"^[A-Za-z_-][A-Za-z0-9_-]*$", raw_id):
+                    return f"{node_name}#{raw_id}"
+                safe_id = raw_id.replace('"', '\\"')
+                return f'{node_name}[id="{safe_id}"]'
 
-            # 2️⃣ Use classes (filter dynamic)
-            elif "class" in attr_dict:
+            # 2️⃣ classes
+            if "class" in attr_dict:
                 all_classes = attr_dict["class"]
                 if isinstance(all_classes, str):
                     all_classes = all_classes.split()
@@ -271,37 +298,49 @@ class WebNavigator:
                 ]
 
                 selector = node_name
+
                 if filtered_classes:
                     selector += "." + ".".join(filtered_classes)
 
                 if has_mt_class:
                     selector += '[class*="mt"]'
 
-                # if all classes are dynamic → fallback
                 if not filtered_classes:
                     stable_fragments = [c for c in all_classes if re.search(r"[a-z]{3,}", c)]
                     if stable_fragments:
-                        selector = f"{node_name}[class*=\"{stable_fragments[0]}\"]"
+                        selector = f'{node_name}[class*="{stable_fragments[0]}"]'
                     else:
                         selector = node_name
 
                 return selector
 
-            # 3️⃣ Fallbacks
-            elif "name" in attr_dict:
+            # 3️⃣ fallbacks
+            if "name" in attr_dict:
                 return f"{node_name}[name='{attr_dict['name']}']"
-            elif "data-testid" in attr_dict:
+
+            if "data-testid" in attr_dict:
                 return f"{node_name}[data-testid='{attr_dict['data-testid']}']"
-            elif "aria-label" in attr_dict:
+
+            if "aria-label" in attr_dict:
                 return f"{node_name}[aria-label='{attr_dict['aria-label']}']"
 
-            # 4️⃣ Last fallback: tag name
-            else:
-                return node_name
+            # 4️⃣ ultimate fallback: tag name
+            return node_name
 
         except Exception as e:
-            self.logger.warning(f"Unable to generate CSS selector: {e}")
+            self.logger.warning("Unable to generate CSS selector: %s", e)
             return None
+
+    async def check_css_selector_validity(self, css_selector: str) -> bool:
+        # This method will check if the selector given as parameter is valid to get a browser element from it
+        try:
+            element = await self.page.get_elements_by_css_selector(css_selector)
+            if element:
+                return True
+            else:
+                return False
+        except Exception as e:
+            return False
 
     async def wait_for_selector_js(self, selector: str, timeout: float = 5.0):
         """Wait for a JavaScript selector to appear in the DOM"""
@@ -665,10 +704,15 @@ class WebNavigator:
             return "none"
 
     @AuxilimErrorManagement.safe_ai_action("get_element_probability")
-    async def get_element_probability(self, element: Element, element_registry: dict) -> bool:
+    async def get_element_probability(self, element_registry: dict, element: Element) -> bool:
         """Check if the element found with ia is probable or not"""
         # If the new element is the same as the old one, it's not the right one
         element_css_selector = await self.get_css_selector_from_element(element)
+
+        if not await self.check_css_selector_validity(element_css_selector):
+            self.logger.debug("The css selector is not valid")
+            return False
+
         if element_registry.get("element") == element_css_selector:
             self.logger.debug("The new css selector found is the same as the old css selector.")
             return False
@@ -727,7 +771,7 @@ class WebNavigator:
         css_selector = await self.get_css_selector_from_element(element_tag_html)
         self.logger.debug("The new css selector found with browser_use: {}".format(css_selector))
         element = self.page.get_elements_by_css_selector(css_selector)
-        if element and await self.get_element_probability(element, element_registry.get("description")):
+        if element and await self.get_element_probability(element_registry, element):
             self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
             self.json_registry.set_status_registry(element_registry.get("key"), "success")
             self.logger.debug("A new Element has been created with use_browser_use_to_find_element: {}".format(css_selector))
@@ -752,8 +796,9 @@ class WebNavigator:
                 element = await self.determine_element_from_list_with_ia(element_list, element_registry)
             else:
                 element = element_list[0]
+                self.json_registry.set_order_registry(element_registry.get("key"), "0")
             # Using ia to check if the element is valid
-            if await self.get_element_probability(element, element_registry):
+            if await self.get_element_probability(element_registry, element):
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with use_ia_web_analyzer_to_find_element: {}".format(css_selector))
@@ -763,7 +808,7 @@ class WebNavigator:
                 return None
         else:
             # The requirement element should be a list of element
-            if await self.get_element_probability(element_list[0], element_registry):
+            if await self.get_element_probability(element_registry, element_list[0]):
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with analyze_specific_element: {}".format(css_selector))
@@ -773,10 +818,11 @@ class WebNavigator:
                 return None
 
     @AuxilimErrorManagement.safe_ai_action("get_element")
-    async def get_element(self, element_registry: dict) -> Element | None:
+    async def get_element(self, element_registry: dict, required: bool = True) -> Element | None:
         """Try to find a browser_use element, first with css selector, then with ia"""
         # The selectors are stored id element_registry.json and get_elements_by_css_selector does not require ia
         # This solution will must be prioritized because it cost nothing
+
         await self.wait_for_selector_js(element_registry.get("element"))
         elements = await self.page.get_elements_by_css_selector(element_registry.get("element"))
         if len(elements) == 1:
@@ -795,11 +841,18 @@ class WebNavigator:
             # The css selector has not been found, the ia is required to find out
             self.logger.debug("Fail to find the element {} with get_elements_by_css_selector".format(element_registry.get("key")))
 
+        # The required params referred to an element that might not exist, no IA research will be started if no element
+        # has been found
+        if not required:
+            self.logger.debug("The element {} has not been found, and is not required".format(element_registry.get("key")))
+            return None
+
         # The selectors will use get_element_by_prompt that require ia usage
         element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
         if element:
-            if await self.get_element_probability(element, element_registry):
+            if await self.get_element_probability(element_registry, element):
                 selector = await self.get_css_selector_from_element(element)
+                self.json_registry.set_order_registry(element_registry.get("key"), "0")
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
                 self.logger.debug("A new selector has been created with get_element_by_prompt: {}".format(selector))
@@ -836,7 +889,7 @@ class WebNavigator:
         # The selectors will use get_element_by_prompt that require ia usage
         element = await self.page.get_element_by_prompt(element_registry.get("description"), llm=self.llm_model)
         if element:
-            if await self.get_element_probability(element, element_registry):
+            if await self.get_element_probability(element_registry, element):
                 css_selector = await self.get_css_selector_from_element(element)
                 self.json_registry.set_element_registry_from_step(element_registry.get("key"), css_selector)
                 self.json_registry.set_status_registry(element_registry.get("key"), "success")
@@ -900,26 +953,27 @@ class WebNavigator:
                 self.logger.debug("The element is covered with {}".format(result.get("covering")))
                 if await self.click_js(element):
                     self.logger.debug("The element {} has been clicked with js.".format(element_registry.get("key")))
-                    return True
-                else:
-                    return False
-            else:
-                if await element.click():
-                    self.logger.debug("The element {} has been clicked with browser_use".format(element_registry.get("key")))
                     await self.wait_for_page_load(4000)
                     return True
                 else:
                     return False
+            else:
+                # The click method in browser use does not return anything, assuming it's true
+                await element.click()
+                self.logger.debug("The element {} has been clicked with browser_use".format(element_registry.get("key")))
+                await self.wait_for_page_load(4000)
+                return True
+
         else:
             self.logger.error(f"Impossible de cliquer : {element_registry.get('element')} non trouvé.")
             return False
 
     @AuxilimErrorManagement.safe_web_get_text("get_text")
-    async def get_text(self, element_registry: dict = None, element: Element = None) -> str:
+    async def get_text(self, element_registry: dict = None, element: Element = None, required : bool = True) -> str:
         """Get the visible text of a browser_use element using JavaScript, with deeper traversal support."""
         # Trouver l'élément
         if not element and element_registry:
-            element = await self.get_element(element_registry)
+            element = await self.get_element(element_registry, required)
             if not element:
                 self.logger.debug(f"Element {element_registry.get('element')} not found.")
                 return ""
@@ -1063,7 +1117,8 @@ class WebNavigator:
         """Upload a file to a browser_use element"""
         element = await self.get_element(element_registry)
         if element:
-            await element.set_input_files(file_path)
+            await self.browser_use_wrapper.run_upload_task(file_path, 0, self.browser)
+            #await element.set_input_files(file_path)
             return True
         else:
             return False

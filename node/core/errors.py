@@ -1,13 +1,19 @@
 import asyncio
+import inspect
+import time
+
 import aiohttp
+from openai import RateLimitError
 from requests.exceptions import ConnectionError as RequestsConnectionError
 from urllib3.exceptions import NewConnectionError, MaxRetryError
 from functools import wraps
+from node.tools.json_registry import JsonRegistry
 
 
 class AuxilimErrorManagement(Exception):
     logger = None
     auxilim_api = None
+    json_registry = JsonRegistry()
 
     @staticmethod
     def set_logger(logger):
@@ -52,9 +58,42 @@ class AuxilimErrorManagement(Exception):
                     return await func(self, *args, **kwargs)
                 except ElementNotFoundError:
                     return None
+                except RuntimeError as e:
+                    msg = str(e)
+                    if "Failed to deserialize params.selector" in msg:
+                        self.logger.error("Failed to deserialize params.selector during '%s'", action_name, exc_info=True)
+
+                    # Set the element_registry to error
+                    element_registry = args[0] if len(args) > 1 else None
+                    self.json_registry.set_status_registry(element_registry.get("key"), "error")
+                    return None
+
+                except TimeoutError as e:
+
+                    msg = str(e)
+                    if "CDP requests failed or timed out: ax_tree" in msg:
+                        # This error occurred because the css selector is too complex or too dynamic
+                        self.logger.error("CDP AX-tree timeout during '%s'", action_name, exc_info=True)
+
+                    # Autre timeout générique
+                    self.logger.error("Generic timeout during '%s'", action_name)
+
+                    # Set the element_registry to error
+                    element_registry = args[0] if len(args) > 1 else None
+                    self.json_registry.set_status_registry(element_registry.get("key"), "error")
+                    return None
+                except RateLimitError as e:
+                    self.logger.error("Rate limit exceeded during '%s'", action_name, exc_info=True)
+                    time.sleep(1)
+                    return await func(self, *args, **kwargs)
                 except Exception as e:
                     self.logger.error("Unexpected error while safe_ai_action on this action: {}".format(action_name), e, exc_info=True)
-                    return "error"
+
+                    # Set the element_registry to error
+                    element_registry = args[0] if len(args) > 1 else None
+                    self.json_registry.set_status_registry(element_registry.get("key"), "error")
+
+                    return None
             return wrapper
         return decorator
 

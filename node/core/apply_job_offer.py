@@ -71,15 +71,14 @@ class ApplyJobOffer:
         # This function will handle the output and update everything to need to be done
         # It need to know if the other job offer need to be applied
         self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
-        if "invalid" in appliance_process_output:
+        if "expired" in appliance_process_output or "external" in appliance_process_output:
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
-            self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
         elif "Des réponses sont manquantes" in appliance_process_output:
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'W')
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
-        elif "Une erreur s'est produit lors de la réponse aux questions" in appliance_process_output:
+        elif "Une erreur s'est produit lors de la réponse aux questions" in appliance_process_output or "error" in appliance_process_output:
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'E')
             keep_going = True
         elif "Succès du processus d'envoi de candidature" in appliance_process_output:
@@ -115,7 +114,7 @@ class ApplyJobOffer:
 
         # 1️⃣ Récupérer toutes les offres avec status = 'W'
         waiting_offers = self.job_offer_db.get_waiting_status_offer()
-        self.logger.debug('This is the size of the list of job offers in waiting status: {}'.format(waiting_offers))
+        self.logger.debug('This is the size of the list of job offers in waiting status: {}'.format(len(waiting_offers)))
 
         for job_offer in waiting_offers:
             # No job offer in W status should have no missing answers, but this check is to avoid error
@@ -156,7 +155,7 @@ class ApplyJobOffer:
         self.job_offer_db.update_offer_company(job_offer.get("id"), job_offer.get("company"))
         self.job_offer_db.update_offer_job_board(job_offer.get("id"), job_board)
         self.job_offer_db.update_offer_contract(job_offer.get("id"), job_offer.get("contract"))
-        self.job_offer_db.update_offer_status(job_offer.get("id"), "O")
+        self.job_offer_db.update_offer_status(job_offer.get("id"), job_offer.get("status"))
         self.logger.debug("Successfully updated job offer information.")
 
     async def start_job_offer_info_process(self, job_offer_appliance_instruction: dict):
@@ -166,7 +165,7 @@ class ApplyJobOffer:
         else:
             return "The job board is not supported."
 
-    async def start_appliance_process(self, job_offer_appliance_instruction: dict):
+    async def start_appliance_process(self, job_offer_appliance_instruction: dict) -> str:
         # This method will start the appliance process for every job board
         if job_offer_appliance_instruction.get("job_board") == "linkedin":
             # Get the name of the resume path associated with the search profile
@@ -204,12 +203,13 @@ class ApplyJobOffer:
                 job_offer_info = await self.start_job_offer_info_process(job_offer_appliance_instruction)
                 self.handle_job_offer_info(job_offer_info, job_offer_appliance_instruction.get("job_board"))
 
-                # Start the appliance process, the information on the job offer will be collected
-                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction)
-                continue_loop = self.handle_apply_output(job_offer_apply_output, job_offer_appliance_instruction)
+                # Start the appliance process if the offer is valid
+                if job_offer_info and job_offer_info.get("status") == "O":
+                    job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction)
+                    continue_loop = self.handle_apply_output(job_offer_apply_output, job_offer_appliance_instruction)
 
-                if not continue_loop:
-                    break
+                    if not continue_loop:
+                        break
 
             except Exception:
                 self.logger.error("An error happened during the appliance process: " + traceback.format_exc())

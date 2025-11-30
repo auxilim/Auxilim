@@ -23,6 +23,13 @@ class BrowserUseWrapper:
         task = login_prompt.format(json=element_registry)
         return await self.run_task(task, browser)
 
+    async def run_upload_task(self, path: str, index: int, browser: Browser):
+        json_task = {
+            "index": index,
+            "path": path}
+        task = "Upload file to interactive element with file path. {}".format(json_task)
+        return await self.run_task(task, browser, path)
+
     async def run_search_task(self, element_registry: dict, browser: Browser):
         search_prompt = self.json_registry.get_prompt("search")
         task = search_prompt.format(json=element_registry)
@@ -38,7 +45,7 @@ class BrowserUseWrapper:
         task = apply_prompt.format(json=element_registry)
         return await self.run_task(task, browser)
 
-    async def run_task(self, task: str, browser: Browser) -> dict:
+    async def run_task(self, task: str, browser: Browser, upload_file: str = False) -> dict:
         """
         Exécute une tâche avec browser-use et force la sortie en JSON.
         """
@@ -48,8 +55,19 @@ class BrowserUseWrapper:
             f"[RULES] {default_prompt}.\n"
         )
 
+        browser.browser_profile.keep_alive = True
         # Crée l'agent avec la config de modèle (Ollama local)
-        agent = Agent(task=final_task, llm=self.llm_model, browser=browser, verbose=True)
+        if upload_file:
+            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True, available_file_paths=[
+            upload_file])
+        else:
+            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True)
         history = await agent.run()
-        print(history.final_result())
-        return json.loads(history.final_result())
+
+        try:
+            return json.loads(history.final_result())
+        except:
+            return {
+        "success": False,
+        "element": None
+        }

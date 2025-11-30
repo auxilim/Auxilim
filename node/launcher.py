@@ -91,9 +91,9 @@ class Launcher:
 
                 # Edit the node config file with the new version
                 cls.json_registry.set_user_info("version", server_client_version)
-                cls.logger.debug('Success to download the new release of the client.')
+                cls.logger.info('Success to download the new release of the client.')
             else:
-                cls.logger.debug('The Auxilim client is already in the latest version.')
+                cls.logger.info('The Auxilim client is already in the latest version.')
 
     @classmethod
     def node_update_management(cls):
@@ -114,10 +114,10 @@ class Launcher:
                 cls.auxilim_api.download_latest_node_version(cls.json_registry.get_node_config('id'), server_node_version, cls.default_folder, cls.auxilim_default_executable_name)
                 cls.json_registry.set_node_config("version", server_node_version)
                 cls.update_process_required = True
-                cls.logger.debug('Success to download the new release of the node.')
+                cls.logger.info('Success to download the new release of the node.')
                 os.remove(cls.auxilim_default_node_update_name)
             else:
-                cls.logger.debug('The node is up to date with this version: ' + server_node_version)
+                cls.logger.info('The node is up to date with this version: ' + server_node_version)
 
         # Synchronize the element registry json
         #cls.element_registry_json_synchronisation()

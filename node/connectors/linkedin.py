@@ -1,5 +1,8 @@
+import asyncio
 import os.path
 import re
+from datetime import time
+import time
 from browser_use.actor import Element
 
 from node.core.errors import UserError
@@ -25,6 +28,7 @@ class LinkedinConnector:
     site = "linkedin"
     base_url = "https://www.linkedin.com"
     home_page = base_url + "/feed/"
+    job_page = base_url + "/jobs/"
     login_page = base_url + "/login/fr"
     login_url = base_url + "/fr?fromSignIn=true&trk=guest_homepage-basic_nav-header-signin"
 
@@ -52,8 +56,15 @@ class LinkedinConnector:
             if not current_url.startswith(self.base_url):
                 await self.web_navigator.go_to(self.home_page)
 
-            home_element = self.json_registry.get_element(self.site, "login", "check")
-            element = await self.web_navigator.get_element(home_element)
+            check_element = self.json_registry.get_element(self.site, "login", "check1")
+            element = await self.web_navigator.get_element(check_element, required=False)
+            if element:
+                self.logged = True
+                self.logger.debug("The user is logged in")
+                return True
+
+            check_element = self.json_registry.get_element(self.site, "login", "check2")
+            element = await self.web_navigator.get_element(check_element, required=False)
             if element:
                 self.logged = True
                 self.logger.debug("The user is logged in")
@@ -209,6 +220,32 @@ class LinkedinConnector:
         resume_input = self.json_registry.get_element(self.site, "apply", "resume_upload")
         return await self.web_navigator.upload_file(resume_input, resume_path)
 
+    async def detect_no_job_offer(self) -> bool:
+        # The job offer might not be existing at all, in this case a redirection will be made to
+
+        # Get the text of the button to check if this job offer can be applied on LinkedIn
+        button_element = self.json_registry.get_element(self.site, "info", "apply_button")
+        button_text = await self.web_navigator.get_text(element_registry=button_element, required=False)
+        if button_text == "":
+            start = time.time()
+            while time.time() - start < 5:
+                if self.job_page == await self.web_navigator.page.get_url():
+                    self.logger.debug("The job offer id do no match any existing job offers.")
+                    return True
+                await asyncio.sleep(1)
+            return False
+        else:
+            return False
+
+    async def detect_expired_job_offer(self) -> bool:
+        # This method will detect the expired job offer message that took place to the apply button
+        expired_message_element = self.json_registry.get_element(self.site, "info", "expired_message")
+        text = await self.web_navigator.get_text(expired_message_element)
+        if "Les candidatures ne sont plus acceptées" in text:
+            return True
+        else:
+            return False
+
     async def collect_resume_proposition(self) -> list[Element]:
         # Collect displayed resume propositions (if multiple)
         resume_list_element_registry = self.json_registry.get_element(self.site, "apply", "resume_list")
@@ -303,26 +340,36 @@ class LinkedinConnector:
             self.logger.debug("There has been an error while getting questions: " + str(e))
             return "error"
 
-    async def start_the_appliance_process(self) -> bool:
+    async def start_the_appliance_process(self) -> str:
         # This method will check if the job offer can be applied in LinkedIn and start the process
         button_element = self.json_registry.get_element(self.site, "info", "apply_button")
 
         # Get the text of the button to check if this job offer can be applied on LinkedIn
-        button_text = await self.web_navigator.get_text(element_registry=button_element)
+        button_text = await self.web_navigator.get_text(element_registry=button_element, required=False)
+        if button_text == "":
+            # This could mean either that the button element has not been found, or it's not present
+            # Checking for expired offer message
+            if await self.detect_expired_job_offer():
+                self.logger.debug("The current job offer is expired.")
+                return "expired"
+            else:
+                # If there is no expired message, trying to search the apply button with ia
+                button_text = await self.web_navigator.get_text(element_registry=button_element, required=False)
+
         if "Candidature simplifiée" in button_text:
             self.logger.debug("The job offer can be applied on linkedin.")
             if await self.web_navigator.click(button_element):
                 self.logger.debug("Success to start the appliance process.")
-                return True
+                return "success"
             else:
                 self.logger.debug("Failed to start the appliance process.")
-                return False
+                return "error"
         elif "Postuler" in button_text:
             self.logger.debug("The job offer is on an external website.")
-            return False
+            return "external"
         else:
             self.logger.debug("Unable to determine the job offer appliance process type.")
-            return False
+            return "error"
 
     async def complete_short_apply(self) -> bool:
         # This method will complete the short apply format (one page only)
@@ -394,6 +441,19 @@ class LinkedinConnector:
             await self.set_up()
         await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
 
+        # Check first if the job offer is valid
+        if await self.detect_no_job_offer():
+            return {
+                "id": job_offer_id or "unknown",
+                "title": "unknown",
+                "location": "unknown",
+                "company": "unknown",
+                "salary": "unknown",
+                "description": "unknown",
+                "contract": "unknown",
+                "status" : "E"
+            }
+
         title_element = self.json_registry.get_element(self.site, "info", "job_offer_title")
         location_element = self.json_registry.get_element(self.site, "info", "job_offer_location")
         company_element = self.json_registry.get_element(self.site, "info", "job_offer_company")
@@ -404,11 +464,9 @@ class LinkedinConnector:
         job_offer_title = await self.web_navigator.get_text(element_registry=title_element)
         job_offer_location = await self.web_navigator.get_text(element_registry=location_element)
         job_offer_company = await self.web_navigator.get_text(element_registry=company_element)
-        #job_offer_salary = await self.web_navigator.get_text(element_registry=salary_element)
-        job_offer_description = await self.web_navigator.get_text(element_registry=description_element)
-        #job_offer_contract = await self.web_navigator.get_text(element_registry=contract_element)
-        job_offer_salary = None
-        job_offer_contract = None
+        job_offer_salary = await self.web_navigator.get_text(element_registry=salary_element, required=False)
+        job_offer_description = await self.web_navigator.get_text(element_registry=description_element, required=False)
+        job_offer_contract = await self.web_navigator.get_text(element_registry=contract_element, required=False)
 
         return {
             "id": job_offer_id or "unknown",
@@ -417,11 +475,12 @@ class LinkedinConnector:
             "company": job_offer_company or "unknown",
             "salary": job_offer_salary or "unknown",
             "description": job_offer_description.replace("À propos de l’offre d’emploi  ", "") or "unknown",
-            "contract": job_offer_contract or "unknown"
+            "contract": job_offer_contract or "unknown",
+            "status": "O"
         }
 
     @logged
-    async def apply(self, resume_path:str, job_offer_id: str) -> str:
+    async def apply(self, job_offer_id: str, resume_path:str) -> str:
         # This method will apply and collect information on the job offer
         self.resume_path = resume_path
 
@@ -430,9 +489,9 @@ class LinkedinConnector:
         await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
 
         # This method will make every action to complete the appliance process
-        if not await self.start_the_appliance_process():
-            self.logger.error("The job offer cannot be started. His status will be updated.")
-            return "invalid"
+        output = await self.start_the_appliance_process()
+        if output != "success":
+            return output
 
         # Every step will be detected with the title
         while True:
@@ -476,5 +535,5 @@ class LinkedinConnector:
                     else:
                         return "Succès du processus d'envoi de candidature"
                 case _:
-                    # These situations means the selector for define_apply_step is not right
+                    # These situations mean the selector for define_apply_step is not right
                     return "Un problème s'est produite dans define_apply_step. Step:" + step
