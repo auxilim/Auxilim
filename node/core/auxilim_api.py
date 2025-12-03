@@ -216,6 +216,11 @@ class AuxilimApi:
         parameter = {"hostName": platform.node()}
         return self.send_http_get_request("generate_new_node_id", parameter)
 
+    @AuxilimErrorManagement.safe_api_action("download_prompt_file")
+    def download_prompt_file(self):
+        r = requests.get(self.auxilim_base_url + "download_prompt", allow_redirects=True, timeout=5)
+        open("data/prompt.txt", 'wb').write(r.content)
+
     @AuxilimErrorManagement.safe_api_action("download_search_profile_resume")
     def download_search_profile_resume(self, search_profile, resume_path):
         # This function will download the resume for the search profile given as parameter

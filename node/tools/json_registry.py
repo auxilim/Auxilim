@@ -42,7 +42,8 @@ class JsonRegistry:
 
     def _save(self, path, data):
         # Before changing an element to the file, the original will be saved in data/save
-        shutil.copy(os.path.join("data", "element_registry.json"), os.path.join("data", "save", "element_registry_{}.json".format(datetime.date.today())))
+        if os.path.exists(os.path.join("data", "element_registry.json")):
+            shutil.copy(os.path.join("data", "element_registry.json"), os.path.join("data", "save", "element_registry_{}.json".format(datetime.date.today())))
 
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
@@ -261,12 +262,15 @@ class JsonRegistry:
                 "phone_number": "",
                 "city": "",
                 "country": "",
-                "last_log_upload": "",
+                "last_log_upload": "0",
                 "role": "user",
-                "associated_node_id": "",
-                "version": "",
-                "node_execution": "",
-                "scheduled_task": "no",
+                "version": "0",
+                "node_execution": "none",
+                "scheduled_task": {
+                    "enabled": "n",
+                    "interval": "30",
+                    "execution_mode": "exe"
+                },
                 "job_board_identification": {},
                 "search_profile": {}
             }
@@ -279,7 +283,9 @@ class JsonRegistry:
         default_data = {
             "node_config": {
                 "id": 0,
-                "version": ""
+                "version": "0",
+                "headless": False,
+                "model_management": "none"
             }
         }
         self._ensure_file_exists(self.node_config_path, default_data)

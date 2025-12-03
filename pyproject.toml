@@ -1,6 +1,6 @@
 [project]
 name = "auxilim_node"
-version = "1.16"
+version = "1.0"
 description = "Le noeud Auxilim pour rechercher et postuler automatiquement à des offres"
 authors = [
     {name = "pmouget",email = "mougetpaul@gmail.com"}
@@ -8,24 +8,22 @@ authors = [
 readme = "README.md"
 repository = "https://gitlab.com/auxilim/auxilim_node"
 documentation = "https://wiki.auxilim.fr/index.php/Accueil"
-requires-python = ">=3.9,<3.14"
-dependencies = [
-    "woob (>=3.6,<4.0)",
-    "selenium (==4.32.0)",
-    "requests (==2.32.3) ; python_version >= '3.8' and python_version < '4.0'",
-    "urllib3 (==1.26.20)",
-    "gitpython (>=3.1.44,<4.0.0) ; python_version >= '3.7'",
-    "pyinstaller (>=6.8.0,<7.0.0)",
-    "ftfy (>=6.2.0,<7.0.0)",
-    "webdriver-manager (>=4.0.2,<5.0.0) ; python_version >= '3.7'",
-    "pywin32 (>=308,<309)",
-    "psutil (>=6.1.0) ; python_version >= '3.8'",
-    "win10toast (>=0.9,<0.10)",
-    "pycurl (==7.45.6)",
-    "python-jobspy (>=1.1.78,<2.0.0) ; python_version >= '3.10' and python_version < '4.0'",
-    "greenlet (==3.1.1)",
-    "browser-use==0.9.5",
-]
+requires-python = ">=3.11,<3.14"
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.14"
+requests = "2.32.4"
+pyinstaller = ">=6.8.0,<7.0.0"
+ftfy = ">=6.2.0,<7.0.0"
+pywin32 = ">=308,<309"
+psutil = ">=6.1.0"
+pycurl = "==7.45.6"
+python-jobspy = "^1.1"
+markdownify = ">=1.2.0,<2.0.0"
+numpy = "==1.26.3"
+plyer = "*"
+browser-use = "==0.10.1"
+tiktoken = "*"
 
 [tool.poetry]
 package-mode = true

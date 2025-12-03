@@ -212,7 +212,7 @@ class LinkedinConnector:
 
     async def click_send_apply(self) -> bool:
         # Click confirm/next/send button depending on step test
-        confirm_element = self.json_registry.get_element(self.site, "apply", "send_apply_button")
+        confirm_element = self.json_registry.get_element(self.site, "apply", "next_button")
         return await self.web_navigator.click(confirm_element)
 
     async def upload_resume(self, resume_path: str) -> bool:

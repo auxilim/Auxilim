@@ -74,6 +74,12 @@ class Launcher:
         cls.logger.debug("Successfully updated element registry json.")
 
     @classmethod
+    def prompt_synchronisation(cls):
+        # This method will check if the user have the latest version of the element registry json at start up
+        cls.auxilim_api.download_prompt_file()
+        cls.logger.debug("Successfully updated the prompt file.")
+
+    @classmethod
     def client_update_management(cls):
         # The client will be updated only if the current file is exe
         if cls.file_format == "exe":
@@ -121,6 +127,7 @@ class Launcher:
 
         # Synchronize the element registry json
         #cls.element_registry_json_synchronisation()
+        #cls.prompt_synchronisation()
 
     @classmethod
     async def run_auxilim_routine(cls, action: str, parameters: list):
@@ -358,9 +365,8 @@ class Launcher:
             cls.json_registry.set_user_info("mail", mail)
             cls.json_registry.set_user_info("phone_number", phone_number)
             cls.json_registry.set_user_info("city", city)
-            cls.json_registry.set_user_info("last_log_upload", "0")
-            cls.json_registry.set_user_info("role", "solo")
-            cls.json_registry.set_user_info("associated_node_id", "1")
+            cls.json_registry.set_user_info("client_log_send_date", "0")
+            cls.json_registry.set_user_info("role", "user")
         elif user_choice == "m":
             print("=== Mots de passe enregistrés=== ")
             print("Tous vos mots de passe restent sur votre ordinateur")

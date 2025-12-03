@@ -27,4 +27,4 @@ cd ..
 Copy-Item "client\build\windows\x64\runner\Release\*" -Destination "bin\Release" -Recurse -force -Confirm:$false
 
 iscc bin\auxilim_node_inno_setup.iss
-Signtool sign /a /tr http://timestamp.digicert.com /td SHA256 /fd SHA256 /f "bin\AuxilimNodeInstallerCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Node WindowsCert' bin\Installer\AuxilimNodeInstaller.exe
+Signtool sign /a /tr http://timestamp.digicert.com /td SHA256 /fd SHA256 /f "bin\AuxilimNodeInstallerCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Node WindowsCert' bin\Installer\AuxilimInstaller.exe
