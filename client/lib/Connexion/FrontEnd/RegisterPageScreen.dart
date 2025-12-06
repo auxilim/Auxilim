@@ -42,6 +42,36 @@ class _RegisterPageScreenState extends State<RegisterPageScreen> {
     super.dispose();
   }
 
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _showStartupDialog();
+    });
+  }
+
+  void _showStartupDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false, // empêche de fermer en cliquant dehors
+      builder: (context) {
+        return AlertDialog(
+          title: const Text("Information"),
+          content: const Text("Auxilim est une application de recherche d'emploi open source. Toutes vos infos personnelles restent sur votre ordinateur. "),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop(); // ferme la popup
+              },
+              child: const Text("Continuer"),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   InputDecoration _buildInputDecoration(String label) {
     return InputDecoration(
       labelText: label,

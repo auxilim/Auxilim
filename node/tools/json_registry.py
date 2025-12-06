@@ -297,7 +297,7 @@ class JsonRegistry:
             }
         }
         self._ensure_file_exists(self.node_config_path, default_data)
-        self.questions_data = self._load(self.questions_data)
+        self.questions_data = self._load(self.questions_path)
 
     def generate_new_profile_id(self, profiles):
         """Retourne un nouvel ID numérique unique sous forme de chaîne."""

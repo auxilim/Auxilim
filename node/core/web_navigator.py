@@ -160,6 +160,45 @@ class WebNavigator:
         except Exception:
             return False
 
+    async def _safe_cdp_call(self, func, *args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except Exception as e:
+            self.logger.error("CDP call failed: %s", e)
+            return None
+
+    async def upload_files_via_cdp(self, element: Element, files: list):
+        """
+        Upload files into an <input type="file"> using browser_use CDP client.
+        """
+        if isinstance(files, str):
+            files = [files]
+
+        # Safety checks
+        if not hasattr(element, "_client") or not hasattr(element, "_session_id"):
+            raise ValueError("Invalid browser-use Element: missing _client or _session_id")
+
+        # Get nodeId
+        try:
+            node_id = await element._get_node_id()
+        except Exception as e:
+            raise RuntimeError(f"Unable to retrieve nodeId: {e}")
+
+        if not node_id:
+            raise RuntimeError("CDP returned an empty nodeId")
+
+        # Correct CDP call for browser-use's CDPLibrary
+        try:
+            await element._client.send.DOM.setFileInputFiles(
+                params={
+                    "nodeId": node_id,
+                    "files": files,
+                },
+                session_id=element._session_id,
+            )
+        except Exception as e:
+            raise RuntimeError(f"CDP failed during DOM.setFileInputFiles: {e}")
+
     async def click_js(self, element):
         """
         Force un clic JavaScript sur un élément browser_use.
@@ -249,10 +288,12 @@ class WebNavigator:
                     node_id = await self._safe_cdp_call(
                         element._get_node_id
                     )
-                except Exception:
+                except Exception as e:
+                    self.logger.error("Exception when calling CDP client/session: %s", e)
                     return None
 
                 if not node_id:
+                    self.logger.warning("There is no node id")
                     return None
 
                 # Récupérer les infos du nœud
@@ -262,7 +303,8 @@ class WebNavigator:
                         params={"nodeId": node_id, "depth": 0},
                         session_id=element._session_id
                     )
-                except Exception:
+                except Exception as e:
+                    self.logger.error("Exception when calling CDP client/session with DOM: %s", e)
                     return None
 
                 node = node_info.get("node", {})
@@ -622,7 +664,7 @@ class WebNavigator:
         return value
 
     async def evaluate(self, page_function: str, *args) -> str|bool:
-        """Execute javascript on a page (Reproduction of page.evalutate from browser_use but without print"""
+        """Execute javascript on a page (Reproduction of page.evaluate from browser_use but without print"""
 
         # Get session id
         session_id = await self.page._ensure_session()
@@ -697,7 +739,7 @@ class WebNavigator:
                 if text.lower() not in banned_expressions :
                     filtered_texts.append(text)
 
-            # Join results with semi colons
+            # Join results with semicolons
             return ";".join(filtered_texts)
 
         else:
@@ -1117,7 +1159,8 @@ class WebNavigator:
         """Upload a file to a browser_use element"""
         element = await self.get_element(element_registry)
         if element:
-            await self.browser_use_wrapper.run_upload_task(file_path, 0, self.browser)
+            await self.upload_files_via_cdp(element, [file_path])
+            #await self.browser_use_wrapper.run_upload_task(file_path, 0, self.browser)
             #await element.set_input_files(file_path)
             return True
         else:

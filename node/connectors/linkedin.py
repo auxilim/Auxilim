@@ -57,14 +57,14 @@ class LinkedinConnector:
                 await self.web_navigator.go_to(self.home_page)
 
             check_element = self.json_registry.get_element(self.site, "login", "check1")
-            element = await self.web_navigator.get_element(check_element, required=False)
+            element = await self.web_navigator.get_element(check_element, required=True)
             if element:
                 self.logged = True
                 self.logger.debug("The user is logged in")
                 return True
 
             check_element = self.json_registry.get_element(self.site, "login", "check2")
-            element = await self.web_navigator.get_element(check_element, required=False)
+            element = await self.web_navigator.get_element(check_element, required=True)
             if element:
                 self.logged = True
                 self.logger.debug("The user is logged in")
@@ -86,11 +86,15 @@ class LinkedinConnector:
 
     async def validate_login_credentials(self):
         button_element = self.json_registry.get_element(self.site, "login", "login_button")
-        await self.web_navigator.click(button_element, "login_button")
+        await self.web_navigator.click(button_element)
 
     async def detect_otp_page(self) -> bool:
         opt_detection_element = self.json_registry.get_element(self.site, "login", "opt_detection")
-        return await self.web_navigator.is_visible(opt_detection_element)
+        element = await self.web_navigator.get_element(opt_detection_element)
+        if element:
+            return True
+        else:
+            return False
 
     async def fill_otp_field(self):
         otp_field = self.json_registry.get_element(self.site, "login", "otp_field")
@@ -528,7 +532,7 @@ class LinkedinConnector:
                     else:
                         self.logger.debug("A technical error occured on the question step")
                         return "Une erreur s'est produit lors de la réponse aux questions"
-                case "Vérifiez votre candidature":
+                case "Vérifiez votre candidature"|"Envoyer la candidature":
                     # Confirm the appliance process
                     if not await self.complete_apply_success_step():
                         return "Impossible d'envoyer la candidature"

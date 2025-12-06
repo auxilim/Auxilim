@@ -125,9 +125,10 @@ class Launcher:
             else:
                 cls.logger.info('The node is up to date with this version: ' + server_node_version)
 
-        # Synchronize the element registry json
-        #cls.element_registry_json_synchronisation()
-        #cls.prompt_synchronisation()
+        # Synchronize the element registry json if the user is user
+        if cls.json_registry.get_user_info("role") == "user":
+            cls.element_registry_json_synchronisation()
+            cls.prompt_synchronisation()
 
     @classmethod
     async def run_auxilim_routine(cls, action: str, parameters: list):
@@ -156,6 +157,21 @@ class Launcher:
             # Initialization of the logs
             cls.log_management()
 
+            # Check/Creation of default Auxilim folder
+            cls.default_folder = os.getcwd()
+
+            if not os.path.isfile(cls.json_registry.node_config_path):
+                cls.logger.debug("The Auxilim Node configuration file does not exist. Creating it.")
+                cls.json_registry.init_node_config()
+
+            if not os.path.isfile(cls.json_registry.user_info_path):
+                cls.logger.debug("The user info file does not exist. Creating it.")
+                cls.json_registry.init_user_info()
+
+            if not os.path.isfile(cls.json_registry.questions_path):
+                cls.logger.debug("The questions file does not exist. Creating it.")
+                cls.json_registry.init_question()
+
             # Instantiate the main classes
             cls.ai_web_analyser = AIWebAnalyzer(cls.logger)
             cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
@@ -164,16 +180,6 @@ class Launcher:
             cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
             cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
             cls.ai_model_management = AiModelManagement(cls.logger)
-
-            # Check/Creation of default Auxilim folder
-            cls.default_folder = os.getcwd()
-
-            if not os.path.isfile(cls.json_registry.node_config_path):
-                cls.json_registry.init_node_config()
-
-            if not os.path.isfile(cls.json_registry.user_info_path):
-                cls.logger.debug("The user info file does not exist.")
-                cls.json_registry.init_user_info()
 
             if not os.path.isfile(cls.json_registry.questions_path):
                 cls.json_registry.init_question()

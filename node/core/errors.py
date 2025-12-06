@@ -152,15 +152,25 @@ class ElementNotFoundError(AuxilimErrorManagement):
         # Si un fichier log est fourni, on l’envoie au serveur
         if log_file_path:
             try:
-                AuxilimErrorManagement.auxilim_api.send_error_logs(
-                    file_path=log_file_path,
-                    error_message=message,
-                    element_registry=element_registry,
-                    job_offer_id=job_offer_id
-                )
-                AuxilimErrorManagement.logger.info(
-                    f"Logs envoyés à l’Auxilim API pour l’offre {job_offer_id}"
-                )
+                if job_offer_id:
+                    AuxilimErrorManagement.auxilim_api.send_error_logs(
+                        file_path=log_file_path,
+                        error_message=message,
+                        element_registry=element_registry,
+                        job_offer_id=job_offer_id
+                    )
+
+                    AuxilimErrorManagement.logger.info(f"Logs envoyés à l’Auxilim API pour l’offre {job_offer_id}")
+                else:
+                    if job_offer_id:
+                        AuxilimErrorManagement.auxilim_api.send_error_logs(
+                            file_path=log_file_path,
+                            error_message=message,
+                            element_registry=element_registry,
+                            job_offer_id="login"
+                        )
+
+                        AuxilimErrorManagement.logger.info(f"Logs envoyés à l’Auxilim API pour le login")
             except Exception as e:
                 AuxilimErrorManagement.logger.error(
                     f"Impossible d’envoyer les logs pour l’offre {job_offer_id} : {e}"

@@ -115,7 +115,7 @@ class SearchOffer:
         if title is not None:
             self.logger.debug('Start the specific terms search module')
             search_profile = self.json_registry.get_search_profile(search_profile_id)
-            await self.start_linkedin_search(title, location, search_profile, radius, contract, )
+            await self.start_linkedin_search(title, location, search_profile, radius, contract)
         else:
             self.logger.debug('Start of the generic search module')
 

@@ -72,16 +72,20 @@ class ApplyJobOffer:
         # It need to know if the other job offer need to be applied
         self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
         if "expired" in appliance_process_output or "external" in appliance_process_output:
+            self.logger.info("The job status will be set to I")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
             keep_going = True
         elif "Des réponses sont manquantes" in appliance_process_output:
+            self.logger.info("The job status will be set to W")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'W')
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
-        elif "Une erreur s'est produit lors de la réponse aux questions" in appliance_process_output or "error" in appliance_process_output:
+        elif "Une erreur s'est produit lors de la réponse aux questions" in appliance_process_output or "Un problème s'est produite dans define_apply_step" or "error" in appliance_process_output:
+            self.logger.info("The job status will be set to E")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'E')
             keep_going = True
         elif "Succès du processus d'envoi de candidature" in appliance_process_output:
+            self.logger.info("The job status will be set to S")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'S')
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
@@ -100,6 +104,8 @@ class ApplyJobOffer:
             keep_going = False
         else:
             self.logger.debug('An unexpected issue occurred. See the logs for more details')
+            self.logger.info("The job status will be set to E")
+            self.job_offer_db.update_offer_status(job_offer.get('id'), 'E')
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'E')
             keep_going = True
 

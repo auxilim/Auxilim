@@ -5,6 +5,7 @@
 
 # Create the Release folder if necessary
 if (!(Test-Path "bin\Release")) { New-Item -ItemType Directory -Path "bin\Release" }
+if (!(Test-Path "bin\Release\client")) { New-Item -ItemType Directory -Path "bin\Release\client" }
 
 # Build the node package
 pyinstaller "bin\launcher.spec" -y
@@ -23,8 +24,8 @@ flutter build windows
 #Signtool sign /t http://timestamp.comodoca.com/authenticode /fd sha1 /f "Certificats\AuxilimWindowsClientCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Client Windows Cert' build\windows\x64\runner\Release\auxilim_client.exe
 cd ..
 
-# Copying the client file to the bin folder
-Copy-Item "client\build\windows\x64\runner\Release\*" -Destination "bin\Release" -Recurse -force -Confirm:$false
+# Copying the client file to the client folder
+Copy-Item "client\build\windows\x64\runner\Release\*" -Destination "bin\Release\client" -Recurse -force -Confirm:$false
 
 iscc bin\auxilim_node_inno_setup.iss
 Signtool sign /a /tr http://timestamp.digicert.com /td SHA256 /fd SHA256 /f "bin\AuxilimNodeInstallerCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Node WindowsCert' bin\Installer\AuxilimInstaller.exe

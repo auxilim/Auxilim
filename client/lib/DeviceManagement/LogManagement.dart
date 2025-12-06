@@ -25,7 +25,7 @@ class LogManagement {
   Future<void> initialize() async {
     // Ensure logs folder exists
     if (!FileManagement.checkFileLocation(log_folder)) {
-      FileManagement.createFolder(log_folder);
+      await FileManagement.createFolder(log_folder);
     }
 
     mainLogFile = File(p.join(log_folder, _defaultLogFile));
