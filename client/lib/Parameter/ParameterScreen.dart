@@ -1,12 +1,10 @@
 // Imports remain unchanged
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
-import '../Connexion/FrontEnd/LoginPageScreen.dart';
 import '../DeviceManagement/WindowsAuxilimNodeManagement.dart';
 import '../Menu/CustomNavyBar.dart';
 import '../ServerCommunication/ApiServerCommunication.dart';
 import '../UserData/Backend/UserInfoManagement.dart';
-import 'AuthentificationListener.dart';
 import 'ChangeInfoScreen.dart';
 import 'HelpScreen.dart';
 import 'dart:async';
@@ -21,6 +19,10 @@ class ParameterScreen extends StatefulWidget {
 
 class ParameterScreenState extends State<ParameterScreen> {
   bool _indeedExpansionListDisplay = true;
+  bool _addJobBoardExpanded = false;
+  String selectedJobBoard = "Choisir votre job board";
+  final _loginController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _indeedLoginController = TextEditingController(text: UserInfoManagement.mail);
   final _indeedPasswordController = TextEditingController();
   final _indeedOtpController = TextEditingController();
@@ -351,6 +353,187 @@ class ParameterScreenState extends State<ParameterScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget addJobBoardAccount() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // ---- Bouton principal (style moderne) ----
+        Padding(
+          padding: const EdgeInsets.all(8.0),
+          child: Center(
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: buttonColor,
+                foregroundColor: buttonTextColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                minimumSize: const Size(230, 45),
+              ),
+              onPressed: () {
+                setState(() {
+                  _addJobBoardExpanded = !_addJobBoardExpanded;
+                });
+              },
+              child: const Text("Ajouter un compte job board"),
+            ),
+          ),
+        ),
+
+        const SizedBox(height: 10),
+
+        // ---- Formulaire déplié ----
+        if (_addJobBoardExpanded)
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: borderColor, width: 1.2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // --- Dropdown ---
+                DropdownButton<String>(
+                  value: selectedJobBoard,
+                  isExpanded: true,
+                  dropdownColor: Colors.white,
+                  style: TextStyle(color: labelTextColor, fontSize: 16),
+                  items: const [
+                    DropdownMenuItem(
+                      value: "Choisir votre job board",
+                      child: Text("Choisir votre job board"),
+                    ),
+                    DropdownMenuItem(
+                      value: "Linkedin",
+                      child: Text("LinkedIn"),
+                    ),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        selectedJobBoard = value;
+                      });
+                    }
+                  },
+                ),
+
+                const SizedBox(height: 15),
+
+                // --- Login ---
+                TextField(
+                  controller: _loginController,
+                  decoration: InputDecoration(
+                    labelText: "Login",
+                    labelStyle: TextStyle(color: labelTextColor),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 15),
+
+                // --- Mot de passe ---
+                TextField(
+                  controller: _passwordController,
+                  obscureText: true,
+                  decoration: InputDecoration(
+                    labelText: "Mot de passe",
+                    labelStyle: TextStyle(color: labelTextColor),
+                    border: OutlineInputBorder(
+                      borderSide: BorderSide(color: borderColor),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // --- Row de boutons Annuler / Confirmer ---
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    // ---- Bouton Annuler (gris/bleu clair) ----
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: secondaryColor,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _addJobBoardExpanded = false;
+                          selectedJobBoard = "Choisir votre job board";
+                          _loginController.clear();
+                          _passwordController.clear();
+                        });
+                      },
+                      child: const Text(
+                        "Annuler",
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // ---- Bouton Confirmer (bleu principal) ----
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: primaryColor,
+                        foregroundColor: buttonTextColor,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 20, vertical: 12),
+                      ),
+                      onPressed: () {
+                        if (selectedJobBoard != "Choisir votre job board") {
+                          UserInfoManagement.addJobBoard(
+                            selectedJobBoard,
+                            _loginController.text,
+                            _passwordController.text,
+                          );
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: successColor,
+                              content: const Text(
+                                  'Le job board a été correctement ajouté'),
+                            ),
+                          );
+
+                          setState(() {
+                            _addJobBoardExpanded = false;
+                            selectedJobBoard = "Choisir votre job board";
+                            _loginController.clear();
+                            _passwordController.clear();
+                          });
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: warningColor,
+                              content: const Text(
+                                  'Veuillez sélectionner le bon job board'),
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text(
+                        "Confirmer",
+                        style: TextStyle(fontSize: 16),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 
@@ -803,6 +986,7 @@ class ParameterScreenState extends State<ParameterScreen> {
                   //mobileDataParameter(labelTextColor),
                   scheduledTaskButton(borderColor, primaryColor, labelTextColor),
                   changeInfoButton(buttonColor, buttonTextColor),
+                  addJobBoardAccount()
                 ],
               ),
               Center(

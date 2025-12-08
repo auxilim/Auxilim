@@ -157,6 +157,30 @@ class UserInfoManagement {
     return jobBoardIdentification[board] ?? {};
   }
 
+  static void addJobBoard(String board, String login, String password) {
+    // S'assurer que la structure existe
+    if (_userInfoData['user_info'] == null) {
+      _userInfoData['user_info'] = {};
+    }
+    if (_userInfoData['user_info']['job_board_identification'] == null) {
+      _userInfoData['user_info']['job_board_identification'] = {};
+    }
+
+    // Création de l'entrée
+    final Map<String, dynamic> data = {
+      "login": login,
+      "password": password,
+      "otp": "none",
+      "status": "O",
+    };
+
+    // Ajout
+    _userInfoData['user_info']['job_board_identification'][board] = data;
+
+    // Sauvegarde dans le fichier
+    saveToFile(); // 🔥 identique à la méthode update
+  }
+
   static void updateJobBoard(String board, Map<String, dynamic> newData) {
     if (_userInfoData['user_info']?['job_board_identification'] != null) {
       _userInfoData['user_info']['job_board_identification'][board] = newData;
