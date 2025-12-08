@@ -194,22 +194,67 @@ class AuxilimApi:
         return self.send_http_get_request_text("get_current_node_version", parameter)
 
     @AuxilimErrorManagement.safe_api_action("download_latest_node_version")
-    def download_latest_node_version(self, node_id, node_version, default_folder, executable_name):
-        parameter = {"nodeId": node_id, "nodeVersion": node_version}
-        self.download_auxilim_node_update(
-            'download_latest_update_node_version',
-            os.path.join(default_folder, executable_name),
-            parameter
-        )
+    def download_latest_node_version(self, release_name: str):
+        api_url = f"https://api.github.com/repos/auxilim/auxilim/releases/latest"
+        r = requests.get(api_url, timeout=10)
+        r.raise_for_status()
+        release = r.json()
+        assets = release.get("assets", [])
+        exe_asset = None
+        for asset in assets:
+            if asset.get("name") == "AuxilimNode.exe":
+                exe_asset = asset
+                break
+
+        if exe_asset is None:
+            raise FileNotFoundError("L'asset 'AuxilimNode.exe' n'existe pas dans cette release.")
+
+        download_url = exe_asset["browser_download_url"]
+        resp = requests.get(download_url, stream=True)
+        resp.raise_for_status()
+
+        with open(release_name, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+
+        self.logger.info("Successfully downloaded latest node version.")
 
     @AuxilimErrorManagement.safe_api_action("download_latest_client_version")
+    def download_latest_client_version(self, release_name: str):
+        api_url = f"https://api.github.com/repos/auxilim/auxilim/releases/latest"
+        r = requests.get(api_url, timeout=10)
+        r.raise_for_status()
+        release = r.json()
+        assets = release.get("assets", [])
+        exe_asset = None
+        for asset in assets:
+            if asset.get("name") == release_name:
+                exe_asset = asset
+                break
+
+        if exe_asset is None:
+            raise FileNotFoundError("L'asset 'AuxilimClient.zip' n'existe pas dans cette release.")
+
+        download_url = exe_asset["browser_download_url"]
+        resp = requests.get(download_url, stream=True)
+        resp.raise_for_status()
+
+        with open(release_name, "wb") as f:
+            for chunk in resp.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+
+        self.logger.info("Successfully downloaded latest node version.")
+
+    """@AuxilimErrorManagement.safe_api_action("download_latest_client_version")
     def download_latest_client_version(self, node_id, default_folder, executable_name):
         parameter = {"nodeId": node_id}
         self.download_auxilim_node_update(
             'download_latest_update_windows_client_version',
             os.path.join(default_folder, executable_name),
             parameter
-        )
+        )"""
 
     @AuxilimErrorManagement.safe_api_action("node_id_creation")
     def node_id_creation(self):
@@ -307,3 +352,13 @@ class AuxilimApi:
             "checkDate": date.today(),
         }
         self.send_http_post_request("update_search_profile", parameter)
+
+    @AuxilimErrorManagement.safe_api_action("get_latest_github_repo_tag")
+    def get_latest_github_repo_tag(self) -> str:
+        # This method wll get the tags of the repo and return the value
+        # It will be used to get the latest release version
+        url = f"https://api.github.com/repos/auxilim/auxilim/tags"
+        r = requests.get(url)
+        r.raise_for_status()
+        data = r.json()
+        return data[0]["name"]

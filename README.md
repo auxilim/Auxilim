@@ -46,12 +46,60 @@ Charge les informations du profil utilisateur
 ```bash
     auxilim user_info
 ```
+
 Met en place les profils de recherche pour l’automatisation
 ```bash
-    auxilim search_profile
-```
-Affiche la liste complète des commandes et des options disponibles
-```bash
-    auxilim --help
+auxilim search_profile
 ```
 
+Lance une recherche avec les paramètres fournis
+```bash
+auxilim search <options>
+```
+
+Lance l’automatisation de candidature
+```bash
+auxilim apply <options>
+```
+
+Affiche l’aide générale
+```bash
+auxilim --help
+```
+
+Affiche la version installée
+```bash
+auxilim --version
+```
+
+Gère la configuration de l’application
+```bash
+auxilim config
+```
+
+Met à jour l’application vers la dernière version disponible
+```bash
+auxilim update
+```
+
+Gère les tâches planifiées Windows
+```bash
+auxilim scheduled_task
+```
+
+Affiche l’aide spécifique à la commande search
+```bash
+auxilim search --help
+```
+
+Affiche l’aide spécifique à la commande apply
+```bash
+auxilim apply --help
+```
+## Contact
+Pour toutes questions ou bugs, vous pouvez soit envoyé un ticket via le client ou directement par mail à contact@auxilim.fr
+
+## Equipe de dev
+Tu as des compétences en dévelopement ou en système? Ou plus simplement tu voudrais rejoindre la communauté Auxilim, rejoins notre discord
+
+https://discord.gg/vCkCky39

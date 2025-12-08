@@ -65,7 +65,7 @@ def check_scheduled_task_node_update() -> bool:
 
 
 def create_windows_scheduled_tasks_node_update(auxilim_default_executable_name, auxilim_default_update_name,
-                                               default_folder, time_delta):
+                                               default_folder, time_delta, client_archive_file, client_folder):
     # This function will create a Windows scheduled task to update Auxilim
     # (delete the old executable and rename the new)
     scheduler = win32com.client.Dispatch('Schedule.Service')
@@ -82,13 +82,26 @@ def create_windows_scheduled_tasks_node_update(auxilim_default_executable_name, 
     TASK_ACTION_EXEC = 0
     action = task_def.Actions.Create(TASK_ACTION_EXEC)
     action.ID = 'Auxilim Node Update'
-    action.Path = 'cmd.exe'
-    command = 'move {} {} && rename {} {}'.format(auxilim_default_executable_name,
-                                                  auxilim_default_update_name,
-                                                  auxilim_default_update_name,
-                                                  auxilim_default_executable_name)
-    action.Arguments = '/c /q ' + command
+
+    # Utilisation de PowerShell
+    action.Path = 'powershell.exe'
+
+    # Construction de la commande PowerShell
+    ps_command = f"""
+    Move-Item '{default_folder}\\{auxilim_default_executable_name}' '{default_folder}\\{auxilim_default_update_name}' -Force;
+    Rename-Item '{default_folder}\\{auxilim_default_update_name}' '{default_folder}\\{auxilim_default_executable_name}' -Force;
+    Expand-Archive -LiteralPath "{client_archive_file}" -DestinationPath {client_folder} -Force
+    """
+
+    # Compactage sur une seule ligne
+    ps_command = ps_command.replace("\n", " ").strip()
+
+    action.Arguments = f"-NoLogo -NoProfile -WindowStyle Hidden -Command \"{ps_command}\""
+
+    # Dossier de travail
     action.WorkingDirectory = default_folder
+
+    # Masquer la fenêtre
     action.HideAppWindow = True
 
     # Set parameters

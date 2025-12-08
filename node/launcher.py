@@ -33,7 +33,7 @@ class Launcher:
     default_folder = None
     auxilim_default_executable_name = "AuxilimNode.exe"
     auxilim_default_node_update_name = "newRelease.exe"
-    auxilim_default_client_update_name = "auxilim_client_release.zip"
+    auxilim_default_client_update_name = "auxilimClient.zip"
     client_default_folder = "windows_client_data"
     client_default_data_folder = "client_data"
     user_data_dir = "cookies"
@@ -54,17 +54,20 @@ class Launcher:
     parameters = None
 
     @classmethod
-    def define_project_version(cls):
+    def define_node_version(cls):
         """
-        Reads the given pyproject.toml file and returns the project version.
+        Reads the given pyproject.toml file or the VERSION file and returns the project version.
         """
-        current_dir = os.path.dirname(__file__)  # dossier du script
-        pyproject_path = os.path.abspath(os.path.join(current_dir, "..", "pyproject.toml"))
-        with open(pyproject_path, "rb") as f:
-            data = tomllib.load(f)
+        if cls.file_format == "py":
+            current_dir = os.path.dirname(__file__)  # dossier du script
+            pyproject_path = os.path.abspath(os.path.join(current_dir, "..", "pyproject.toml"))
+            with open(pyproject_path, "rb") as f:
+                data = tomllib.load(f)
 
-        # Access the [project] section and get the version
-        cls.__version__ = data.get("project", {}).get("version")
+            # Access the [project] section and get the version
+            cls.__version__ = data.get("project", {}).get("version")
+        else:
+            cls.__version__ = cls.json_registry.get_version("node")
 
     @classmethod
     def element_registry_json_synchronisation(cls):
@@ -80,55 +83,28 @@ class Launcher:
         cls.logger.debug("Successfully updated the prompt file.")
 
     @classmethod
-    def client_update_management(cls):
-        # The client will be updated only if the current file is exe
-        if cls.file_format == "exe":
-            server_client_version = cls.auxilim_api.get_latest_client_version(cls.json_registry.get_node_config('id'))
-            if server_client_version != cls.json_registry.get_node_config("version"):
-                # Download and unzip the new client release, remove the archive
-                cls.logger.debug("The client version is not the latest. This version will be downloaded: " + server_client_version)
-                cls.auxilim_api.download_latest_client_version(cls.json_registry.get_node_config('id'), cls.client_default_folder, cls.client_default_data_folder)
-                if os.path.isfile(cls.auxilim_default_client_update_name):
-                    with zipfile.ZipFile(cls.auxilim_default_client_update_name, 'r') as zip_ref:
-                        zip_ref.extractall(os.path.join(cls.client_default_folder, cls.client_default_data_folder))
-                    os.remove(cls.auxilim_default_client_update_name)
-                else:
-                    cls.logger.error("Unable to find the client version after download.")
-
-                # Edit the node config file with the new version
-                cls.json_registry.set_user_info("version", server_client_version)
-                cls.logger.info('Success to download the new release of the client.')
-            else:
-                cls.logger.info('The Auxilim client is already in the latest version.')
-
-    @classmethod
     def node_update_management(cls):
-        # This function will handle the management of the repo to keep the project updated test
-        # If the current file is exe and using Auxilim account, the version of the app will be defined by the exe checksum
-        # If the current file is python with no Auxilim account, the version will depend on the pyproject.tom
-        # and required a new pull of the repo to update
-        if cls.file_format == "py":
-            cls.define_project_version()
-            cls.logger.debug("The current version of Auxilim Node is: " + cls.__version__)
-        else:
-            server_node_version = cls.auxilim_api.get_latest_node_version(cls.json_registry.get_node_config('id'))
-            if not server_node_version:
-                # If the server is down, server_node_version is none and no update can be done
-                cls.logger.error("Unable to get the latest version of the Auxilim Node from the server.")
-            elif server_node_version != cls.json_registry.get_node_config("version"):
-                cls.logger.debug('The node need be updated with this version: ' + server_node_version)
-                cls.auxilim_api.download_latest_node_version(cls.json_registry.get_node_config('id'), server_node_version, cls.default_folder, cls.auxilim_default_executable_name)
-                cls.json_registry.set_node_config("version", server_node_version)
-                cls.update_process_required = True
-                cls.logger.info('Success to download the new release of the node.')
-                os.remove(cls.auxilim_default_node_update_name)
-            else:
-                cls.logger.info('The node is up to date with this version: ' + server_node_version)
+        # This function will handle the management of the repo to keep the project updated
+        # The version of the app will be defined either by the pyproject file (py) or with VERSION file
 
-        # Synchronize the element registry json if the user is user
-        if cls.json_registry.get_user_info("role") == "user":
-            cls.element_registry_json_synchronisation()
-            cls.prompt_synchronisation()
+        cls.define_node_version()
+        cls.logger.debug("The current version of Auxilim Node is: " + str(cls.__version__))
+
+        if cls.file_format == "exe":
+            latest_tag = cls.auxilim_api.get_latest_github_repo_tag()
+            if not latest_tag:
+                # If the server is down, server_node_version is none and no update can be done
+                cls.logger.error("Unable to get the latest version of the Auxilim Node.")
+            elif cls.__version__ != latest_tag:
+                cls.logger.debug('The project need be updated with this version: ' + latest_tag)
+                cls.auxilim_api.download_latest_node_version(cls.auxilim_default_node_update_name)
+                cls.auxilim_api.download_latest_client_version(cls.auxilim_default_client_update_name)
+                cls.json_registry.set_version("node", latest_tag)
+                cls.update_process_required = True
+            else:
+                cls.logger.info('The node is up to date with this version: ' + latest_tag)
+        else:
+            cls.command_line_update()
 
     @classmethod
     async def run_auxilim_routine(cls, action: str, parameters: list):
@@ -189,10 +165,24 @@ class Launcher:
 
             # define the format (command line or graphical client) by the extension of the file
             cls.file_format = define_current_format()
-            #cls.file_format = "exe" # debug only
+            cls.file_format = "exe" # debug only
 
             # Send a signal to the server that this node is ok
             cls.auxilim_api.daily_server_check(cls.json_registry.get_node_config('id'), cls.json_registry.get_user_info('id'))
+
+            # Synchronize the element registry json if the user is user
+            if cls.json_registry.get_user_info("role") == "user":
+                cls.element_registry_json_synchronisation()
+                cls.prompt_synchronisation()
+
+            # Check/Creation of the scheduled task
+            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
+
+            # Management of the IA model (start/skip)
+            cls.ai_model_management.define_model_management()
+
+            # Management of the update node and client
+            cls.node_update_management()
 
             # On the first connection, if the id is 0 and the client did not complete the account creation yet
             # No run since the account creation
@@ -212,16 +202,6 @@ class Launcher:
                     print("Vous n'avez aucun profil de recherche actif. Impossible de chercher ou des postuler à des offres d'emploi")
                     print("Pour gérer votyre profils de recherche, lancer la commande 'auxilim search_profile'")
                     sys.exit(0)
-
-            # Check/Creation of the scheduled task
-            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
-
-            # Management of the IA model (start/skip)
-            cls.ai_model_management.define_model_management()
-
-            # Management of the update node and client
-            cls.node_update_management()
-            cls.client_update_management()
             return True
         except Exception:
             cls.logger.error("There has been an error while initialise the system: " + traceback.format_exc())
@@ -236,7 +216,16 @@ class Launcher:
         if cls.update_process_required:
             create_windows_scheduled_tasks_node_update(
                 os.path.join(cls.default_folder, cls.auxilim_default_executable_name),
-                cls.auxilim_default_node_update_name, cls.default_folder, 5)
+                cls.auxilim_default_node_update_name, cls.default_folder, cls.auxilim_default_client_update_name,
+                cls.client_default_folder,  5)
+            if os.path.isfile(os.path.join(cls.default_folder, cls.auxilim_default_node_update_name)):
+                cls.logger.debug("The node update file exists. Removing it.")
+                os.remove(os.path.join(cls.default_folder, cls.auxilim_default_node_update_name))
+
+            if os.path.isfile(os.path.join(cls.default_folder, cls.auxilim_default_client_update_name)):
+                cls.logger.debug("The client update file exists. Removing it.")
+                os.remove(os.path.join(cls.default_folder, cls.auxilim_default_client_update_name))
+                
             cls.logger.debug("Success to create the update scheduler task")
 
         # The node might be started from the client for auth purpose and the user info json info has changed
@@ -472,6 +461,17 @@ class Launcher:
             return True
 
     @classmethod
+    def command_line_update(cls):
+        # Update the repo with a good old git pull
+        result = subprocess.run(
+            ["git", "pull"],
+            capture_output=True,  # capture stdout et stderr
+            text=True,  # décode en str au lieu de bytes
+            check=True  # lève une exception si erreur
+        )
+        return "Logs:\n", result.stdout
+
+    @classmethod
     def print_version(cls):
         print('%s v%s %s' % (cls.__name__, cls.__version__, cls.__copyright__))
 
@@ -549,13 +549,7 @@ class Launcher:
             return cls.command_line_config_management()
 
         elif sys.argv[1] == 'update':
-            result = subprocess.run(
-                ["git", "pull"],
-                capture_output=True,  # capture stdout et stderr
-                text=True,  # décode en str au lieu de bytes
-                check=True  # lève une exception si erreur
-            )
-            return print("Logs:\n", result.stdout)
+            return cls.command_line_update()
 
         elif sys.argv[1] == 'scheduled_task':
             return cls.manage_command_line_scheduled_task()

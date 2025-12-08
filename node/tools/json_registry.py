@@ -14,8 +14,10 @@ class JsonRegistry:
         self.user_info_path = "data/user_info.json"
         self.node_config_path = "data/node_config.json"
         self.questions_path = "data/questions.json"
-        self.element_registry_data = self._load(self.element_registry_path)
+        self.version_path = "data/VERSION"
         self.prompt_data = self._load_prompts(self.prompt_path)
+        self.version_data = self._load_prompts(self.version_path)
+        self.element_registry_data = self._load(self.version_path)
         self.user_info_data = self._load(self.user_info_path)
         self.node_config_data = self._load(self.node_config_path)
         self.questions_data = self._load(self.questions_path)
@@ -284,7 +286,7 @@ class JsonRegistry:
             "node_config": {
                 "id": 0,
                 "version": "0",
-                "headless": False,
+                "headless": True,
                 "model_management": "none"
             }
         }
@@ -379,3 +381,28 @@ class JsonRegistry:
         elements_only = {k: v["status"] for k, v in json_data.items()}
         for step_name, selector in elements_only.items():
             self.set_status_registry(step_name, "success")
+
+    def get_version(self, element:str):
+        return self.version_data.get(element)
+
+    def set_version(self, section: str, value: str):
+        """
+        Modifie une valeur dans un fichier INI.
+
+        :param path: Chemin du fichier INI (ex: 'licence.ini')
+        :param target: Chemin logique interne, ex: 'Licence.text' ou 'SectionName.key'
+        :param new_value: La nouvelle valeur à écrire
+        """
+
+        self.version_data[section] = value
+
+        # 2️⃣ Écrire le fichier INI sur le disque
+        config = configparser.ConfigParser()
+
+        # reconstruire le ConfigParser à partir de self.version_data
+        for sec, text in self.version_data.items():
+            config[sec] = {"text": text}
+
+        # sauvegarde
+        with open(self.version_path, "w", encoding="utf-8") as f:
+            config.write(f)
