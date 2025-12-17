@@ -14,10 +14,10 @@ class JsonRegistry:
         self.user_info_path = "data/user_info.json"
         self.node_config_path = "data/node_config.json"
         self.questions_path = "data/questions.json"
-        self.version_path = "data/VERSION"
+        self.version_path = "VERSION"
         self.prompt_data = self._load_prompts(self.prompt_path)
         self.version_data = self._load_prompts(self.version_path)
-        self.element_registry_data = self._load(self.version_path)
+        self.element_registry_data = self._load(self.element_registry_path)
         self.user_info_data = self._load(self.user_info_path)
         self.node_config_data = self._load(self.node_config_path)
         self.questions_data = self._load(self.questions_path)
@@ -33,19 +33,17 @@ class JsonRegistry:
 
     def _load_prompts(self, path: str) -> dict:
         config = configparser.ConfigParser()
-        config.read(path, encoding="utf-8")
+        config.read(path, encoding="utf-8-sig")
+
         return {
-            section: "\n".join(
-                line.strip().removeprefix("text =").strip()
-                for line in config[section].values()
-            )
+            section: config[section]["text"].strip()
             for section in config.sections()
         }
 
     def _save(self, path, data):
         # Before changing an element to the file, the original will be saved in data/save
-        if os.path.exists(os.path.join("data", "element_registry.json")):
-            shutil.copy(os.path.join("data", "element_registry.json"), os.path.join("data", "save", "element_registry_{}.json".format(datetime.date.today())))
+        #if os.path.exists(os.path.join("data", "element_registry.json")):
+            #shutil.copy(os.path.join("data", "element_registry.json"), os.path.join("data", "save", "element_registry_{}.json".format(datetime.date.today())))
 
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=4, ensure_ascii=False)
@@ -74,9 +72,40 @@ class JsonRegistry:
     def get_workflow_registry(self, job_board: str, workflow: str) -> Optional[str]:
         return self.element_registry_data.get("elements_registry").get(job_board, {}).get(workflow, {})
 
+    def get_job_board_registry(self, job_board: str) -> Optional[dict]:
+        return self.element_registry_data.get("elements_registry").get(job_board, {})
+
+    def check_job_board_exists(self, job_board: str) -> bool:
+        return self.element_registry_data.get("elements_registry").get(job_board) is not None
+
     def set_element_registry(self, job_board: str, workflow: str, step: str, selectors: str):
         """Set/update selectors for a specific job board workflow step"""
         self.element_registry_data["elements_registry"][job_board][workflow][step]["element"] = selectors
+        self._save(self.element_registry_path, self.element_registry_data)
+
+    def add_job_board_registry(self, job_board: str, workflow: str, data: dict):
+        """
+        Add a new job board workflow to the elements registry.
+
+        :param job_board: Name of the job board (e.g. 'linkedin')
+        :param workflow: Name of the workflow/step (e.g. 'check1')
+        :param data: Dict describing the workflow element
+        """
+
+        registry = self.element_registry_data.setdefault("elements_registry", {})
+
+        # Create job board if it does not exist
+        if job_board not in registry:
+            registry[job_board] = {}
+
+        # Optional: prevent overwriting an existing workflow
+        if workflow in registry[job_board]:
+            raise ValueError(
+                f"Workflow '{workflow}' already exists for job board '{job_board}'"
+            )
+
+        registry[job_board][workflow] = data
+
         self._save(self.element_registry_path, self.element_registry_data)
 
     def set_element_registry_from_step(self, step: str, element: str):
@@ -266,7 +295,6 @@ class JsonRegistry:
                 "country": "",
                 "last_log_upload": "0",
                 "role": "user",
-                "version": "0",
                 "node_execution": "none",
                 "scheduled_task": {
                     "enabled": "n",
@@ -298,7 +326,7 @@ class JsonRegistry:
             "questions": {
             }
         }
-        self._ensure_file_exists(self.node_config_path, default_data)
+        self._ensure_file_exists(self.questions_path, default_data)
         self.questions_data = self._load(self.questions_path)
 
     def generate_new_profile_id(self, profiles):

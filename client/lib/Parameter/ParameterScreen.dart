@@ -33,10 +33,10 @@ class ParameterScreenState extends State<ParameterScreen> {
   Timer? _timer;
   int _counter = 0;
 
-  late final linkedinStatus;
-  late final indeedStatus;
-  late final linkedinOtp;
-  late final indeedOtp;
+  late dynamic linkedinStatus;
+  late dynamic indeedStatus;
+  late dynamic linkedinOtp;
+  late dynamic indeedOtp;
 
   // Define a common professional color palette
   final Color primaryColor = const Color(0xFF1565C0); // Bleu principal (deep blue)
@@ -57,16 +57,22 @@ class ParameterScreenState extends State<ParameterScreen> {
   @override
   void initState() {
     super.initState();
-    linkedinStatus = UserInfoManagement.getJobBoardStatus("linkedin");
-    indeedStatus = UserInfoManagement.getJobBoardStatus("indeed");
-    linkedinOtp = UserInfoManagement.getJobBoardOtp("linkedin");
-    indeedOtp = UserInfoManagement.getJobBoardOtp("indeed");
+    _refreshIdentifications();
 
     // Refresh the page every 30 secs
     _timer = Timer.periodic(Duration(seconds: 30), (timer) {
       setState(() {
         _counter++;
       });
+    });
+  }
+
+  void _refreshIdentifications() {
+    setState(() {
+      linkedinStatus = UserInfoManagement.getJobBoardStatus("linkedin");
+      indeedStatus = UserInfoManagement.getJobBoardStatus("indeed");
+      linkedinOtp = UserInfoManagement.getJobBoardOtp("linkedin");
+      indeedOtp = UserInfoManagement.getJobBoardOtp("indeed");
     });
   }
 
@@ -410,7 +416,7 @@ class ParameterScreenState extends State<ParameterScreen> {
                     ),
                     DropdownMenuItem(
                       value: "Linkedin",
-                      child: Text("LinkedIn"),
+                      child: Text("Linkedin"),
                     ),
                   ],
                   onChanged: (value) {
@@ -492,12 +498,31 @@ class ParameterScreenState extends State<ParameterScreen> {
                             horizontal: 20, vertical: 12),
                       ),
                       onPressed: () {
-                        if (selectedJobBoard != "Choisir votre job board") {
+                        if (selectedJobBoard == "Choisir votre job board") {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              backgroundColor: warningColor,
+                              content: const Text(
+                                  'Veuillez sélectionner le bon job board'),
+                            ),
+                          );
+                        } else if (!UserInfoManagement.getJobBoard(selectedJobBoard)!.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                backgroundColor: warningColor,
+                                content: const Text(
+                                    'Il existe déja une identification de ce type'),
+                              ),
+                            );
+                        } else {
                           UserInfoManagement.addJobBoard(
                             selectedJobBoard,
                             _loginController.text,
                             _passwordController.text,
                           );
+
+                          // Refresh the identifications
+                          _refreshIdentifications();
 
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
@@ -513,14 +538,6 @@ class ParameterScreenState extends State<ParameterScreen> {
                             _loginController.clear();
                             _passwordController.clear();
                           });
-                        } else {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              backgroundColor: warningColor,
-                              content: const Text(
-                                  'Veuillez sélectionner le bon job board'),
-                            ),
-                          );
                         }
                       },
                       child: const Text(
@@ -986,7 +1003,7 @@ class ParameterScreenState extends State<ParameterScreen> {
                   //mobileDataParameter(labelTextColor),
                   scheduledTaskButton(borderColor, primaryColor, labelTextColor),
                   changeInfoButton(buttonColor, buttonTextColor),
-                  addJobBoardAccount()
+
                 ],
               ),
               Center(
@@ -1005,6 +1022,7 @@ class ParameterScreenState extends State<ParameterScreen> {
               ),
               Column(
                 children: [
+                  addJobBoardAccount(),
                   if (indeedStatus != null)
                     buildIdentificationRow(
                       label: "Identification Indeed",

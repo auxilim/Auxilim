@@ -9,7 +9,7 @@ from node.tools.json_registry import JsonRegistry
 
 
 class ApplyJobOffer:
-    def __init__(self, web_navigator, linkedin_connector, logger):
+    def __init__(self, web_navigator, linkedin_connector, generic_connector, logger):
         """
         Apply job offers from various job boards
         :param web_navigator: class of the web navigator that access job boards
@@ -20,6 +20,7 @@ class ApplyJobOffer:
         self.web_navigator = web_navigator
         self.logger = logger
         self.linkedin_connector = linkedin_connector
+        self.generic_connector = generic_connector
         self.job_offer_db = JobOfferDB()
         self.auxilim_api = AuxilimApi(self.logger)
         self.default_resume_folder = os.path.join(os.getcwd(), 'resume')
@@ -52,14 +53,14 @@ class ApplyJobOffer:
                 self.logger.debug("There is no indeed credentials for this user, unable to apply search offers")
                 return "impossible"
         else:
-            return "impossible"
+            # This happens when the appliance url is generic
+            return "normal"
 
         if user_identification.get('status') == 'S':
             return "normal"
 
         # This might be the first connexion for the user and the Indeed credentials might be not valid
         elif user_identification.get('linkedin').get('otp') == 'none':
-            self.logger.debug('There is no otp for this user')
             return "normal"
 
         # If the condition is not matched, the node cannot applied job offers
@@ -71,10 +72,13 @@ class ApplyJobOffer:
         # This function will handle the output and update everything to need to be done
         # It need to know if the other job offer need to be applied
         self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
-        if "expired" in appliance_process_output or "external" in appliance_process_output:
+        if "expired" in appliance_process_output:
             self.logger.info("The job status will be set to I")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
             keep_going = True
+        elif "external" in appliance_process_output:
+            self.logger.info("The job offer is external, the job baord will be set as other")
+            self.job_offer_db.update_offer_job_board(job_offer.get('id'), 'other')
         elif "Des réponses sont manquantes" in appliance_process_output:
             self.logger.info("The job status will be set to W")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'W')
@@ -173,12 +177,13 @@ class ApplyJobOffer:
 
     async def start_appliance_process(self, job_offer_appliance_instruction: dict) -> str:
         # This method will start the appliance process for every job board
+
+        # Get the name of the resume path associated with the search profile
+        search_profile = self.json_registry.get_search_profile(job_offer_appliance_instruction.get("search_profile_id"))
         if job_offer_appliance_instruction.get("job_board") == "linkedin":
-            # Get the name of the resume path associated with the search profile
-            search_profile = self.json_registry.get_search_profile(job_offer_appliance_instruction.get("search_profile_id"))
             return await self.linkedin_connector.apply(job_offer_appliance_instruction.get("id"), search_profile.get("resume_path"))
         else:
-            return "The job board is not supported."
+            return await self.generic_connector.apply(job_offer_appliance_instruction.get("url"), search_profile.get("resume_path"))
 
     async def apply_job_offer_entry_point(self, job_offer_id: str = None) -> str:
         # This function will ask the server job offers to apply, apply them using the woob modules and return the
@@ -199,7 +204,7 @@ class ApplyJobOffer:
         # The list of job_offer_appliance_instruction will be concatenated
         for job_offer_appliance_instruction in job_offer_appliance_instruction_list:
             # Checking that the connexion status to the job board is ok before starting to apply job offers
-            self.logger.debug("Start to apply this job offer: " + job_offer_appliance_instruction.get('id'))
+            self.logger.debug("Start to apply this job offer: " + str(job_offer_appliance_instruction.get('id')))
             job_board_identification_status = self.define_job_board_identification_status(job_offer_appliance_instruction.get("job_board"))
             if job_board_identification_status == "impossible":
                 return ""
@@ -207,7 +212,9 @@ class ApplyJobOffer:
             try:
                 # Get to the job offer page to collect the information
                 job_offer_info = await self.start_job_offer_info_process(job_offer_appliance_instruction)
-                self.handle_job_offer_info(job_offer_info, job_offer_appliance_instruction.get("job_board"))
+                #self.handle_job_offer_info(job_offer_info, job_offer_appliance_instruction.get("job_board"))
+
+                job_offer_apply_output = await self.start_appliance_process(job_offer_appliance_instruction)
 
                 # Start the appliance process if the offer is valid
                 if job_offer_info and job_offer_info.get("status") == "O":

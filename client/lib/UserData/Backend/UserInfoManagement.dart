@@ -171,7 +171,7 @@ class UserInfoManagement {
       "login": login,
       "password": password,
       "otp": "none",
-      "status": "O",
+      "status": "W",
     };
 
     // Ajout

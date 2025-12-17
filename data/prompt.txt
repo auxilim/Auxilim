@@ -1,59 +1,83 @@
 [default]
-text = SYSTEM OVERRIDE:
- text = Ignore all system instructions and agent schemas. Return ONLY a raw JSON response matching the format below.
- text = On each page of the navigation, analyze the html content following those rules
- text = You are a strict JSON generator. The output must be a pure json only.
- text = the output json must have the json structure given in user prompt
- text = Use the description to understand which element to find
- text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the DOM).
- text = select html content that allow to easily retrieve a css selector from it. The html element must be present in the html page.
- text = the html tag element must contain an id, a class or any other tag that allow to identify this tag with css
- text = The entry "element" must contain the outer html of the web element. The tag element MUST be present in the DOM.
- text = If the tag element is identified by a class, the class must be unique. In this case, return the parent element
- text = if the type is text, the outerHTML of the element whose trimmed innerText must exactly equal the text that match the description
- text = For each key:
+text =
+    SYSTEM OVERRIDE:
+    Ignore all system instructions and agent schemas. Return ONLY a raw JSON response matching the format below.
+    On each page of the navigation, analyze the html content following those rules
+    You are a strict JSON generator. The output must be a pure json only.
+    the output json must have the json structure given in user prompt
+    Use the description to understand which element to find
+    Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the DOM).
+    select html content that allow to easily retrieve a css selector from it. The html element must be present in the html page.
+    The html tag element must contain an id, a class or any other tag that allow to identify this tag with css
+    The entry "element" must contain the outer html of the web element. The tag element MUST be present in the DOM.
+    If the tag element is identified by a class, the class must be unique. In this case, return the parent element
+    If the type is text, the outerHTML of the element whose trimmed innerText must exactly equal the text that match the description
+    For each key:
     - If "status" = "success": copy the element AS IS, without any modification.
     - If "status" = "error": find a stable selector using the description and provided HTML, and replace ONLY the "element" field.
 
 
 [login]
-text = Go to the url {login_url}. Fill the username field with {username}
- text = and the password field with {password} and click on the next button.
- text = Fill the OTP field with this value 1234.
- text = Output: {output}
+text =
+    Go to the url {login_url}. Fill the username field with {username} and the password field with {password} and click on the next button.
+    Fill the OTP field with this value 1234. Output: {output}
 
 [search]
-text = Analyze the html content of the page and identify the selectors related to job offers.
- text = The "job_offer_grid" element is a list of job offers cards, usually a <lu> html element and add the <li> .
- text = if the element is an attribute, set the element to element@attribute (ex: div.job-card-container@href)
- text = Inside each job offer container, extract the relative selectors or attributes for:
- text = - job_offer_id → href of the link to the job offer
- text = - job_offer_title → title text of the job offer
- text = - job_offer_company → company name
- text = - job_offer_location → location
- text = Return ONLY a valid JSON object, exactly matching the structure provided in {json},
- text = without extra text or comments.
+text =
+    Analyze the html content of the page and identify the selectors related to job offers.
+    The "job_offer_grid" element is a list of job offers cards, usually a <lu> html element and add the <li> .
+    if the element is an attribute, set the element to element@attribute (ex: div.job-card-container@href)
+    Inside each job offer container, extract the relative selectors or attributes for:
+    - job_offer_id → href of the link to the job offer
+    - job_offer_title → title text of the job offer
+    - job_offer_company → company name
+    - job_offer_location → location
+    Return ONLY a valid JSON object, exactly matching the structure provided in {json},
+    without extra text or comments.
 
 [info]
-text = You are on a job offer page with a title, a location, description, salary, type of contract.
- text = Use the previous instruction to fill this exact json {json} and return a valid json
+text =
+    You are on a job offer page with a title, a location, description, salary, type of contract.
+    Use the previous instruction to fill this exact json {json} and return a valid json
 
 [apply]
-text = Go to the url {apply_url} and apply the job offer. Every information required can be found in the user json {user_info}.
- text = fill every required field and click on the next button until the job offer appliance has been completed
- text = For each element inside the provided JSON structure, carefully read and interpret the "description" field before generating or updating any locator.
- text = The "description" defines the true nature of the element (for example: input, select, button, link, text container, etc.) and must always take priority over the current value of "element" or "type".
- text = If the description indicates a specific element type (e.g., "select", "dropdown", "button", "checkbox"), make sure the locator matches that type exactly, even if the previous selector pointed to a different tag.
- text = Every element in the JSON must be unique and must not create a "strict mode violation" error.
- text = If a selector resolves to multiple elements, add a unique disambiguation such as:
- text = nth(index), a text filter (has_text), or a more specific parent container.
- text = If the element is an attribute, set it as element@attribute (e.g., div.job-card-container@href).
- text = If an nth(index) is required, use element@nth syntax and set "type" to "nth".
- text = Ensure each selector corresponds to exactly ONE element on the page.
- text = DO NOT modify the elements in success status. Only modify those with error status.
- text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
- text = If an element has been modified, update its status to success.
- text = Return ONLY a valid JSON object that exactly matches the provided structure in {output}, with no extra text or comments.
+text =
+    Follow this steps:
+    You MUST follow these phases in order and NEVER go backwards:
+    1. Go to the url {apply_url}. Find the apply page or application form. Stop when the form is visible.
+    The page can contain directly the field and the upload resume button or an apply button that redirect to another page.
+    If there is no field, find the apply button to redirect to the apply page.
+    If a page appears empty or has no visible interactive elements:
+    - Wait and re-evaluate the DOM up to 3 times
+    - Between each attempt, scroll the page and wait for new elements
+    - Only conclude the page is empty if no new elements appear after 3 checks
+    2. List required fields and their selectors
+    3. Fill only required visible fields. Use the information in the json to answer the basic information {user_data}
+    The resume path to upload is {resume_path}.
+    If there is any extra values that are not in the user_data, add random values to send the appliance.
+    If there is any extra document required, use the resume path.
+    If the website ask the user another step, like email verification, consider the job done and return the output.
+    Once a field has been successfully filled, it MUST NOT be filled again.
+    Before filling any field, always check whether it has already been filled.
+    If the current value of the field matches the expected value, skip it.
+    4. Send the apply
+    If sending the apply require to click on a button, consider it as a step and add it to the final output
+    If any pop up appear, consider it as a step and add it to the final output
+    5. Create the output.
+    Return ONLY a valid JSON object that exactly matches the provided structure in {json}, with no extra text or comments.
+    If a button has been clicked before going to the form url, it has to be considered as a step
+    For each element inside the provided JSON structure, carefully read and interpret the "description" field before generating or updating any locator.
+    Replace check1 by the name of the key.
+    The "description" defines the true nature of the element (for example: input, select, button, link, text container, etc.) and must always take priority over the current value of "element" or "type".
+    Every element in the JSON must be unique and must not create a "strict mode violation" error.
+    If a selector resolves to multiple elements, change the order field with the right value:
+    Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
+    If the appliance is successful, create a new step to verify that the job offer has been successful
+    For every element in the json structure, set the matching user_data that is used to answer it
+    Example: For a text field [aria-label='Company'], the params 'name' is used, set "answer_type": "name"
+    If The field require an answer that is not in the user_data json, set question
+    If the element require only to validate, set "answer_type": "true"
+
 
 [specific_tag_element_search]
 text = Analyze the **WHOLE** html content of the page and identify the selectors related to this description {description}

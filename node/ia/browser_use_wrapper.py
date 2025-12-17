@@ -1,4 +1,5 @@
 import json
+import os
 from re import search
 
 from browser_use import Agent, Browser
@@ -7,6 +8,7 @@ from pydantic import BaseModel
 
 from node.ia.ai_model_management import AiModelManagement
 from node.tools.json_registry import JsonRegistry
+from node.tools.tools import get_user_resume
 
 
 class BrowserUseWrapper:
@@ -17,6 +19,30 @@ class BrowserUseWrapper:
         self.json_registry = JsonRegistry()
         self.headless = self.json_registry.get_node_config('headless')
         self.browser_use_model = self.model_manager.browser_use_model
+
+    def format_browser_use_history(self, history) -> dict:
+        # This method will format the history from browser use and return a dict
+        error_dict = {"success": False,"element": None}
+        if isinstance(history, str):
+            # If the history is a str, the reason come usually from the fact that the history failed
+            self.logger.debug("The browser use history is str: " + history)
+            return {
+                "success": False,
+                "element": None
+            }
+        elif isinstance(history, dict):
+            return history
+        else:
+            if history.is_successful():
+                self.logger.debug("The browser use history is successful: " + str(history.final_result()))
+                try:
+                    parsed = json.loads(history)
+                    return parsed if isinstance(parsed, dict) else error_dict
+                except json.JSONDecodeError:
+                    return error_dict
+            else:
+                self.logger.debug("The browser use history is unsuccessful: " + str(history.final_result()))
+                return json.loads(history.final_result())
 
     async def run_login_task(self, element_registry: dict, browser: Browser):
         login_prompt = self.json_registry.get_prompt("login")
@@ -40,12 +66,17 @@ class BrowserUseWrapper:
         task = info_prompt.format(json=element_registry)
         return await self.run_task(task, browser)
 
-    async def run_apply_task(self, element_registry: dict, browser: Browser):
+    async def run_apply_task(self, element_registry: dict, url: str, resume_path: str, browser: Browser):
         apply_prompt = self.json_registry.get_prompt("apply")
-        task = apply_prompt.format(json=element_registry)
-        return await self.run_task(task, browser)
+        resume_path = os.path.join(os.getcwd(), "resume", resume_path)
+        task = apply_prompt.format(
+            json=element_registry,
+            apply_url=url,
+            resume_path=resume_path,
+            user_data=self.json_registry.get_global_user_info())
+        return await self.run_task(task, browser, resume_path)
 
-    async def run_task(self, task: str, browser: Browser, upload_file: str = False) -> dict:
+    async def run_task(self, task: str, browser: Browser,  resume_path: str = None) -> dict:
         """
         Exécute une tâche avec browser-use et force la sortie en JSON.
         """
@@ -55,19 +86,14 @@ class BrowserUseWrapper:
             f"[RULES] {default_prompt}.\n"
         )
 
-        browser.browser_profile.keep_alive = True
-        # Crée l'agent avec la config de modèle (Ollama local)
-        if upload_file:
-            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True, available_file_paths=[
-            upload_file])
+        # Browser use Settings
+        browser.browser_profile.keep_alive = True  # The browser will stay alive after the operation
+
+        # Create the agent and start it
+        if resume_path:
+            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True, available_file_paths=[resume_path])
         else:
             agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True)
-        history = await agent.run()
 
-        try:
-            return json.loads(history.final_result())
-        except:
-            return {
-        "success": False,
-        "element": None
-        }
+        history = await agent.run()
+        return self.format_browser_use_history(history)

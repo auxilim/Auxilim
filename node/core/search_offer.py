@@ -41,13 +41,18 @@ class SearchOffer:
         for profile_id, profile in self.json_registry.get_user_info("search_profile").items():
             date_str = profile.get("check_date")
 
-            try:
-                profile_date = datetime.strptime(date_str, "%Y-%m-%d")
-            except ValueError:
-                continue
-
-            if profile_date < threshold:
+            if date_str == "0":
+                # The search profile has been just initiated
                 expired_ids.append(profile_id)
+            else:
+                try:
+                    profile_date = datetime.strptime(date_str, "%Y-%m-%d")
+                except ValueError:
+                    expired_ids.append(profile_id)
+                    continue
+
+                if profile_date < threshold:
+                    expired_ids.append(profile_id)
 
         return expired_ids
 

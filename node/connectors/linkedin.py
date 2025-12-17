@@ -1,6 +1,5 @@
 import asyncio
 import os.path
-import re
 from datetime import time
 import time
 from browser_use.actor import Element
@@ -8,7 +7,7 @@ from browser_use.actor import Element
 from node.core.errors import UserError
 from node.tools.job_offer_db import JobOfferDB
 from node.tools.json_registry import JsonRegistry
-from node.core.web_navigator import WebNavigator, PageQuestions, JobOffer
+from node.core.web_navigator import JobOffer
 from typing import Optional, Dict, Any
 import functools
 
@@ -40,7 +39,6 @@ class LinkedinConnector:
         self.web_navigator = web_navigator
         self.logger = logger
         self.resume_path = None
-        self.browser = None
         self.apply_format = None
         self.logged = False
 
@@ -52,9 +50,12 @@ class LinkedinConnector:
         if not self.logged:
             if not self.web_navigator.page:
                 await self.set_up()
+
+            await self.web_navigator.go_to(self.home_page)
+
             current_url = await self.web_navigator.page.get_url()
-            if not current_url.startswith(self.base_url):
-                await self.web_navigator.go_to(self.home_page)
+            if "login" in current_url:
+                return False
 
             check_element = self.json_registry.get_element(self.site, "login", "check1")
             element = await self.web_navigator.get_element(check_element, required=True)
@@ -89,7 +90,7 @@ class LinkedinConnector:
         await self.web_navigator.click(button_element)
 
     async def detect_otp_page(self) -> bool:
-        opt_detection_element = self.json_registry.get_element(self.site, "login", "opt_detection")
+        opt_detection_element = self.json_registry.get_element(self.site, "login", "otp_detection")
         element = await self.web_navigator.get_element(opt_detection_element)
         if element:
             return True
@@ -106,7 +107,10 @@ class LinkedinConnector:
 
     async def login(self):
         if not self.logged:
-            await self.web_navigator.go_to(self.login_page)
+            current_url = await self.web_navigator.page.get_url()
+            if not "login" in current_url:
+                await self.web_navigator.go_to(self.login_page)
+
             await self.fill_login_username_field()
             await self.fill_login_password_field()
             await self.validate_login_credentials()
@@ -280,7 +284,7 @@ class LinkedinConnector:
             self.logger.debug("There has been an error while getting questions: " + str(e))
             return []
 
-    async def fill_questions(self, job_offer_id: str) -> str:
+    async def fill_questions(self, url: str) -> str:
         # Iterate over questions and fill them according to stored answers
         try:
             question_list = await self.get_questions()
@@ -312,7 +316,7 @@ class LinkedinConnector:
                     question_key = self.json_registry.add_question(question_text, question_type, answer_proposition)
 
                     # Adding the question id to the missing_question field of the job offer
-                    self.job_offer_db.add_offer_missing_questions(job_offer_id, question_key)
+                    self.job_offer_db.add_offer_missing_questions(url, question_key)
 
                     answer_missing = True
                 elif user_answer != "None":
@@ -439,16 +443,16 @@ class LinkedinConnector:
         return await self.parse_jobs()
 
     @logged
-    async def get_info(self, job_offer_id: str) -> dict[str, Any]:
+    async def get_info(self, url: str) -> dict:
         # This method will go to page of the job offer and collect the important information
         if not self.web_navigator.page:
             await self.set_up()
-        await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
+        await self.web_navigator.go_to(url)
 
         # Check first if the job offer is valid
         if await self.detect_no_job_offer():
             return {
-                "id": job_offer_id or "unknown",
+                "url": url,
                 "title": "unknown",
                 "location": "unknown",
                 "company": "unknown",
@@ -473,7 +477,7 @@ class LinkedinConnector:
         job_offer_contract = await self.web_navigator.get_text(element_registry=contract_element, required=False)
 
         return {
-            "id": job_offer_id or "unknown",
+            "url": url,
             "title": job_offer_title or "unknown",
             "location": job_offer_location or "unknown",
             "company": job_offer_company or "unknown",
@@ -484,13 +488,13 @@ class LinkedinConnector:
         }
 
     @logged
-    async def apply(self, job_offer_id: str, resume_path:str) -> str:
+    async def apply(self, url: str, resume_path:str) -> str:
         # This method will apply and collect information on the job offer
         self.resume_path = resume_path
 
         if not self.web_navigator.page:
             await self.set_up()
-        await self.web_navigator.go_to(self.get_job_offer_url(job_offer_id))
+        await self.web_navigator.go_to(url)
 
         # This method will make every action to complete the appliance process
         output = await self.start_the_appliance_process()
@@ -523,7 +527,7 @@ class LinkedinConnector:
                         else:
                             self.logger.debug("Fail to click on the next button to validate the resume step.")
                 case "Questions supplémentaires"|"Additional Questions":
-                    fill_question_output = await self.fill_questions(job_offer_id)
+                    fill_question_output = await self.fill_questions(url)
                     if fill_question_output == 'success':
                         self.logger.debug("Success to complete the question step")
                     elif fill_question_output == 'missing':

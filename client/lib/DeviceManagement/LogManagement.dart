@@ -26,6 +26,7 @@ class LogManagement {
     // Ensure logs folder exists
     if (!FileManagement.checkFileLocation(log_folder)) {
       await FileManagement.createFolder(log_folder);
+      await Future.delayed(Duration(seconds: 1));
     }
 
     mainLogFile = File(p.join(log_folder, _defaultLogFile));

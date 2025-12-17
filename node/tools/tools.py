@@ -5,9 +5,11 @@ import re
 import subprocess
 import sys
 from logging import Logger
+from pathlib import Path
 
+import tldextract
 from bs4 import BeautifulSoup
-from typing import Tuple, Optional, Any
+from typing import Tuple, Optional, Any, List
 
 
 def zipdir(path, ziph):
@@ -103,11 +105,27 @@ def extract_job_id(url: str) -> str | None | Any:
     """
     Extrait l'ID de l'offre depuis une URL du type '/jobs/view/<job_id>/...'
     """
-    match = re.search(r"/jobs/view/(\d+)/", url)
+    match = re.search(r"/jobs/view/(\d+)(?:/|$)", url)
     if match:
         return match.group(1)
     return None
 
+
+def get_domain_root(url: str) -> str:
+    extracted = tldextract.extract(url)
+    return extracted.domain
+
+
+def get_user_resume(directory: str) -> List[str]:
+    """
+    Return the filenames (str) of all files in the given directory.
+    """
+    path = Path(directory)
+
+    if not path.exists() or not path.is_dir():
+        return []
+
+    return [p.name for p in path.iterdir() if p.is_file()]
 
 def get_powershell_execution_policy():
     result = subprocess.run(

@@ -1,6 +1,6 @@
 [project]
 name = "auxilim_node"
-version = "1.3"
+version = "1.4"
 description = "Le noeud Auxilim pour rechercher et postuler automatiquement à des offres"
 authors = [
     {name = "pmouget",email = "mougetpaul@gmail.com"}
@@ -24,6 +24,7 @@ numpy = "==1.26.3"
 plyer = "*"
 browser-use = "==0.10.1"
 tiktoken = "*"
+tldextract = "*"
 
 [tool.poetry]
 package-mode = true

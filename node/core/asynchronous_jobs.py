@@ -8,12 +8,13 @@ try:
 except ModuleNotFoundError:
     pass
 
-def manage_scheduled_task(json_registry, default_folder, auxilim_default_executable_name, logger):
+def manage_scheduled_task(json_registry, default_folder, auxilim_default_executable_name, time_delta, logger):
     # This function will manage the scheduled task according to the user_info.json
+    time_delta = int(time_delta)
     if platform.system() == "Windows":
         if json_registry.get_user_info("scheduled_task").get("enabled") == "y" and not check_scheduled_task_node():
             create_windows_scheduled_tasks_node_execution(
-                os.path.join(default_folder, auxilim_default_executable_name), default_folder, 60)
+                os.path.join(default_folder, auxilim_default_executable_name), default_folder, time_delta)
             logger.debug("Success to create the Windows scheduled task.")
         elif json_registry.get_user_info("scheduled_task").get("enabled") == "y" and check_scheduled_task_node():
             logger.debug("The scheduled task is up and running.")
@@ -65,16 +66,18 @@ def check_scheduled_task_node_update() -> bool:
 
 
 def create_windows_scheduled_tasks_node_update(auxilim_default_executable_name, auxilim_default_update_name,
-                                               default_folder, time_delta, client_archive_file, client_folder):
+                                               default_folder, client_archive_file, client_folder):
     # This function will create a Windows scheduled task to update Auxilim
     # (delete the old executable and rename the new)
+
+    # Convertir the time delta to int
     scheduler = win32com.client.Dispatch('Schedule.Service')
     scheduler.Connect()
     root_folder = scheduler.GetFolder("\\")
     task_def = scheduler.NewTask(0)
 
     # Define the first execution 60 minutes after the first execution
-    start_time = datetime.now() + timedelta(minutes=time_delta)
+    start_time = datetime.now() + timedelta(minutes=30)
     trigger = task_def.Triggers.Create(1)
     trigger.StartBoundary = start_time.isoformat()
 
@@ -88,7 +91,7 @@ def create_windows_scheduled_tasks_node_update(auxilim_default_executable_name, 
 
     # Construction de la commande PowerShell
     ps_command = f"""
-    Move-Item '{default_folder}\\{auxilim_default_executable_name}' '{default_folder}\\{auxilim_default_update_name}' -Force;
+    Move-Item '{default_folder}\\{auxilim_default_update_name}' '{default_folder}\\{auxilim_default_executable_name}' -Force;
     Rename-Item '{default_folder}\\{auxilim_default_update_name}' '{default_folder}\\{auxilim_default_executable_name}' -Force;
     Expand-Archive -LiteralPath "{client_archive_file}" -DestinationPath {client_folder} -Force
     """

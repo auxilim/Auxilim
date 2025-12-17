@@ -405,10 +405,10 @@ class WebNavigator:
         except Exception:
             pass
 
-    async def get_main_element_html(self, element_registry: dict):
+    async def get_main_element_html(self, element_registry: dict) -> str:
         main_element = await self.page.get_elements_by_css_selector(element_registry.get("main_element"))
         if len(main_element) != 1:
-            raise ValueError("The ia web analyzer cannot find the main element")
+            raise ValueError("The ia web analyzer cannot find the main element of {}".format(element_registry.get("key")))
         return await self.get_outer_html_from_element(main_element[0])
 
     @staticmethod

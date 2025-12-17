@@ -103,7 +103,7 @@ class AuxilimApi:
         with open(file_path, "rb") as file:
             files = {'file': file}
             parameter = {'errorMessage': error_message,
-                         'element_registry': element_registry,
+                         'registryElement': element_registry,
                          'jobOfferId': job_offer_id}
             return requests.post(self.auxilim_base_url + "upload_browser_error_report", files=files, params=parameter, timeout=5)
 
@@ -245,7 +245,7 @@ class AuxilimApi:
                 if chunk:
                     f.write(chunk)
 
-        self.logger.info("Successfully downloaded latest node version.")
+        self.logger.info("Successfully downloaded latest client version.")
 
     """@AuxilimErrorManagement.safe_api_action("download_latest_client_version")
     def download_latest_client_version(self, node_id, default_folder, executable_name):

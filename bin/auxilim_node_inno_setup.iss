@@ -50,14 +50,12 @@ Name: "{group}\{cm:MyAppName}"; Filename: "{app}\Release\client\auxilimClient.ex
 
 [Run]
 Filename: {app}\client\auxilimClient.exe; WorkingDir: {app}\client; Description: {cm:ClientLaunchProgram,{cm:AppName}}; Flags: nowait postinstall skipifdoesntexist;
-Filename: {app}\AuxilimNode.exe; Description: {cm:NodeLaunchProgram,{cm:AppName}}; Flags: shellexec runhidden postinstall skipifdoesntexist;
 Filename: "{tmp}\VC_redist.x64.exe"; \
   StatusMsg: "{cm:InstallingVC2017redist}"; \
   Parameters: "/quiet"; Check: VC2017RedistNeedsInstall; Flags: waituntilterminated
 
 [CustomMessages]
 AppName=mySoftwaresNiceName
-NodeLaunchProgram=Lancer l'exécutable Auxilim Node [obligatoire].
 ClientLaunchProgram=Lancer le client Auxilim
 InstallingVC2017redist=Installation Microsoft Visual C++ Redistributable
 

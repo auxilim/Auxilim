@@ -10,7 +10,8 @@ class JobOfferDB:
         """Create the table if it doesn't exist"""
         query = """
         CREATE TABLE IF NOT EXISTS job_offer (
-            id TEXT PRIMARY KEY,
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            url TEXT NOT NULL,
             title TEXT,
             location TEXT,
             description TEXT,
@@ -19,7 +20,9 @@ class JobOfferDB:
             status TEXT,
             contract TEXT,
             missing_question TEXT,
-            search_profile_id TEXT
+            search_profile_id TEXT,
+            created_date TEXT,
+            appliance_date TEXT
         )
         """
         self.conn.execute(query)
@@ -29,11 +32,11 @@ class JobOfferDB:
         """Insert a new job offer (or replace if id already exists)"""
         query = """
         INSERT OR REPLACE INTO job_offer (
-            id, title, location, job_board, status, search_profile_id
+            url, title, location, job_board, status, search_profile_id
         ) VALUES (?, ?, ?, ?, ?, ?)
         """
         self.conn.execute(query, (
-            job_offer.get("id"),
+            job_offer.get("url"),
             job_offer.get("title"),
             job_offer.get("location"),
             job_offer.get("job_board"),
@@ -45,6 +48,14 @@ class JobOfferDB:
     def get_offer(self, offer_id: str) -> Optional[Dict[str, Any]]:
         """Retrieve a job offer by its id"""
         cursor = self.conn.execute("SELECT * FROM job_offer WHERE id = ?", (offer_id,))
+        row = cursor.fetchone()
+        if row:
+            return dict(zip([col[0] for col in cursor.description], row))
+        return None
+
+    def get_offer_by_url(self, url: str) -> Optional[Dict[str, Any]]:
+        """Retrieve a job offer by its id"""
+        cursor = self.conn.execute("SELECT * FROM job_offer WHERE url = ?", (url,))
         row = cursor.fetchone()
         if row:
             return dict(zip([col[0] for col in cursor.description], row))
@@ -120,17 +131,18 @@ class JobOfferDB:
         else:
             return None
 
-    def add_offer_missing_questions(self, offer_id: str, question_key: str):
+    def add_offer_missing_questions(self, url: str, question_key: str):
         # This method will add a question key, even if there is already one
-        job_offer = self.get_offer(offer_id)
+
+        job_offer = self.get_offer_by_url(url)
         if job_offer:
             missing_questions_data = job_offer.get("missing_question")
             if missing_questions_data:
                 missing_questions = missing_questions_data.split(";")
                 missing_questions.append(question_key)
-                self.update_offer_missing_questions(offer_id, ";".join(missing_questions))
+                self.update_offer_missing_questions(job_offer.get("id"), ";".join(missing_questions))
             else:
-                self.update_offer_missing_questions(offer_id, question_key)
+                self.update_offer_missing_questions(job_offer.get("id"), question_key)
 
     def remove_offer_missing_question(self, offer_id: str, question_key: str):
         """

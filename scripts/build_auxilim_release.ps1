@@ -27,12 +27,10 @@ Write-Host "Release version: $releaseVersion"
 # Create the Release folder if necessary
 if (!(Test-Path "bin\Release")) { New-Item -ItemType Directory -Path "bin\Release" }
 if (!(Test-Path "bin\Release\client")) { New-Item -ItemType Directory -Path "bin\Release\client" }
-if (!(Test-Path "bin\Release\logs")) { New-Item -ItemType Directory -Path "bin\Release\logs" }
 
 # Build the node package
 pyinstaller "bin\launcher.spec" -y
 Signtool sign /a /tr http://timestamp.digicert.com /td SHA256 /fd SHA256 /f "bin\AuxilimNodeCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Node WindowsCert' dist\AuxilimNode.exe
-Signtool sign /a /tr http://timestamp.digicert.com /td SHA256 /fd SHA256 /f "bin\AuxilimNodeCert.pfx" /p 'UGNPf2pwrHKETME' -n 'Sign Auxilim Node WindowsCert' dist\newRelease.exe
 Copy-Item "dist\AuxilimNode.exe" -Destination "bin\Release"
 Remove-Item "dist" -force -Confirm:$false -Recurse
 Remove-Item "build" -force -Confirm:$false -Recurse
@@ -55,7 +53,8 @@ $content = @"
 text = $releaseVersion
 "@
 
-Set-Content -Path $version_path -Value $content -Encoding UTF8
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[System.IO.File]::WriteAllText($version_path, $content, $utf8NoBom)
 Write-Host "Success to create the VERSION file"
 
 iscc bin\auxilim_node_inno_setup.iss
@@ -67,7 +66,7 @@ $compress = @{
     CompressionLevel = "Fastest"
     DestinationPath = $auxilimClientPath
 }
-Compress-Archive @compress
+Compress-Archive @compress -Force
 
 # Créer un tag Git
 git tag -a $releaseVersion -m "Release $releaseVersion"
@@ -115,5 +114,4 @@ Write-Host "GitLab release created."
 
 # Remove the binaries
 #Remove-Item $installerFilePath -Force
-#Remove-Item "\bin\Release" -Recurse -Force
-Remove-Item $version_path -Force
+#Remove-Item "bin\Release" -Recurse -Force -Confirm:$false

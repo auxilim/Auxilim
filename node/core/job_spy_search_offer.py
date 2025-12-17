@@ -2,6 +2,8 @@ import json
 
 from jobspy import scrape_jobs
 
+from node.tools.tools import extract_job_id
+
 
 class JobSpySearchOffer:
     # This class contain every module to handle the jobspy search
@@ -21,19 +23,20 @@ class JobSpySearchOffer:
         if not raw_job_list:
             return final_job_list
 
-        for idx in raw_job_list.get("id", {}):
-            job_id = raw_job_list["id"].get(idx)
+        for idx in raw_job_list.get("job_url", {}):
+            job_id = extract_job_id(raw_job_list["job_url"].get(idx))
             title = raw_job_list["title"].get(idx)
             company = raw_job_list["company"].get(idx)
             location = raw_job_list["location"].get(idx)
 
-            job = {
-                "id": job_id[3:] if job_id else None,  # supprime le préfixe 'li-'
-                "title": title,
-                "company": company,
-                "location": location
-            }
-            final_job_list.append(job)
+            if job_id:
+                job = {
+                    "id": job_id,
+                    "title": title,
+                    "company": company,
+                    "location": location
+                }
+                final_job_list.append(job)
 
         return final_job_list
 

@@ -11,6 +11,7 @@ import tracemalloc
 from datetime import datetime
 import zipfile
 
+from node.connectors.generic_connector import GenericConnector
 from node.core.auxilim_api import AuxilimApi
 from node.core.search_offer import SearchOffer
 from node.core.asynchronous_jobs import create_windows_scheduled_tasks_node_update, manage_scheduled_task
@@ -92,6 +93,7 @@ class Launcher:
 
         if cls.file_format == "exe":
             latest_tag = cls.auxilim_api.get_latest_github_repo_tag()
+            #cls.__version__ = "1.0"
             if not latest_tag:
                 # If the server is down, server_node_version is none and no update can be done
                 cls.logger.error("Unable to get the latest version of the Auxilim Node.")
@@ -101,6 +103,7 @@ class Launcher:
                 cls.auxilim_api.download_latest_client_version(cls.auxilim_default_client_update_name)
                 cls.json_registry.set_version("node", latest_tag)
                 cls.update_process_required = True
+
             else:
                 cls.logger.info('The node is up to date with this version: ' + latest_tag)
         else:
@@ -120,14 +123,14 @@ class Launcher:
             await cls.apply_job_offer.apply_job_offer_entry_point(job_offer_id)
         else:
             # This means the auxilim module has been started without instructions, start the apply and the search routine
-            await cls.search_offer.search_offer_entry_point()
+            #await cls.search_offer.search_offer_entry_point()
             await cls.apply_job_offer.apply_job_offer_entry_point()
 
         # Closing the browser
         await cls.web_navigator.close()
 
     @classmethod
-    def system_initialisation(cls):
+    def system_initialisation(cls) -> bool:
         # This function will make sure the host system is ready to search and apply for offer
         try:
             # Initialization of the logs
@@ -153,8 +156,9 @@ class Launcher:
             cls.browser_use_agent = BrowserUseWrapper(cls.logger, cls.user_data_dir)
             cls.web_navigator = WebNavigator(cls.user_data_dir, cls.logger, cls.ai_web_analyser)
             cls.linkedin_connector = LinkedinConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
+            cls.generic_connector = GenericConnector(cls.web_navigator, cls.browser_use_agent, cls.ai_web_analyser, cls.logger)
             cls.search_offer = SearchOffer(cls.logger, cls.web_navigator, cls.linkedin_connector)
-            cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.logger)
+            cls.apply_job_offer = ApplyJobOffer(cls.web_navigator, cls.linkedin_connector, cls.generic_connector, cls.logger)
             cls.ai_model_management = AiModelManagement(cls.logger)
 
             if not os.path.isfile(cls.json_registry.questions_path):
@@ -176,7 +180,8 @@ class Launcher:
                 cls.prompt_synchronisation()
 
             # Check/Creation of the scheduled task
-            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name, cls.logger)
+            manage_scheduled_task(cls.json_registry, cls.default_folder, cls.auxilim_default_executable_name,
+                                  cls.json_registry.get_user_info("scheduled_task").get("interval"), cls.logger)
 
             # Management of the IA model (start/skip)
             cls.ai_model_management.define_model_management()
@@ -193,7 +198,7 @@ class Launcher:
                 else:
                     cls.logger.debug("The user id not defined. Waiting for the user to create an account with the graphical interface.")
                     cls.logger.debug("The program will exit now.")
-                    sys.exit(0)
+                    return False
 
             # Checking if the user have active profiles, otherwise, unable to search or apply job offers
             if len(cls.json_registry.get_user_info("search_profile").items()) == 0:
@@ -201,7 +206,7 @@ class Launcher:
                 if cls.file_format == "py":
                     print("Vous n'avez aucun profil de recherche actif. Impossible de chercher ou des postuler à des offres d'emploi")
                     print("Pour gérer votyre profils de recherche, lancer la commande 'auxilim search_profile'")
-                    sys.exit(0)
+                    return False
             return True
         except Exception:
             cls.logger.error("There has been an error while initialise the system: " + traceback.format_exc())
@@ -214,10 +219,13 @@ class Launcher:
 
         # Update the AuxilimNode executable if required
         if cls.update_process_required:
+            cls.logger.debug("The Auxilim Node require the update process .")
             create_windows_scheduled_tasks_node_update(
-                os.path.join(cls.default_folder, cls.auxilim_default_executable_name),
-                cls.auxilim_default_node_update_name, cls.default_folder, cls.auxilim_default_client_update_name,
-                cls.client_default_folder,  5)
+                cls.auxilim_default_executable_name,
+                cls.auxilim_default_node_update_name,
+                cls.default_folder,
+                cls.auxilim_default_client_update_name,
+                cls.client_default_folder)
             if os.path.isfile(os.path.join(cls.default_folder, cls.auxilim_default_node_update_name)):
                 cls.logger.debug("The node update file exists. Removing it.")
                 os.remove(os.path.join(cls.default_folder, cls.auxilim_default_node_update_name))
