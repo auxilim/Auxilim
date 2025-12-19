@@ -44,6 +44,7 @@ text =
 text =
     Follow this steps:
     You MUST follow these phases in order and NEVER go backwards:
+
     1. Go to the url {apply_url}. Find the apply page or application form. Stop when the form is visible.
     The page can contain directly the field and the upload resume button or an apply button that redirect to another page.
     If there is no field, find the apply button to redirect to the apply page.
@@ -51,7 +52,9 @@ text =
     - Wait and re-evaluate the DOM up to 3 times
     - Between each attempt, scroll the page and wait for new elements
     - Only conclude the page is empty if no new elements appear after 3 checks
+
     2. List required fields and their selectors
+
     3. Fill only required visible fields. Use the information in the json to answer the basic information {user_data}
     The resume path to upload is {resume_path}.
     If there is any extra values that are not in the user_data, add random values to send the appliance.
@@ -60,11 +63,12 @@ text =
     Once a field has been successfully filled, it MUST NOT be filled again.
     Before filling any field, always check whether it has already been filled.
     If the current value of the field matches the expected value, skip it.
+
     4. Send the apply
-    If sending the apply require to click on a button, consider it as a step and add it to the final output
+    If the appliance process requires to click on a button, consider it as a step and add it to the final output
     If any pop up appear, consider it as a step and add it to the final output
+
     5. Create the output.
-    Return ONLY a valid JSON object that exactly matches the provided structure in {json}, with no extra text or comments.
     If a button has been clicked before going to the form url, it has to be considered as a step
     For each element inside the provided JSON structure, carefully read and interpret the "description" field before generating or updating any locator.
     Replace check1 by the name of the key.
@@ -78,22 +82,60 @@ text =
     If The field require an answer that is not in the user_data json, set question
     If the element require only to validate, set "answer_type": "true"
 
+    6. Format of the output
+    CRITICAL JSON CONSTRAINTS (MANDATORY):
+    - Use ONLY standard ASCII characters.
+    - Use ONLY double quotes (") for keys and string values.
+    - Do NOT use non-breaking spaces, smart quotes, or any Unicode whitespace.
+    - No trailing commas.
+    - No comments.
+    - No extra text before or after the JSON.
+    - The JSON MUST be parsable by Python json.loads() without modification.
+
+    STRUCTURE CONSTRAINTS:
+    - The output must EXACTLY match the provided structure in {json}.
+    - Do NOT add, remove, rename, or reorder top-level keys.
+    - Every element must be a JSON object.
+    - All keys must be unique.
+    - All values must be of the correct JSON type (string, number, boolean).
+
+    SEMANTIC RULES:
+    - If a button is clicked before reaching the form URL, it MUST be included as a step.
+    - For each element, the "description" defines the true nature of the element and takes priority over "type".
+    - Do NOT invent selectors.
+    - If a selector resolves to multiple elements, update the "order" field accordingly.
+    - If the application is successful, add a final verification step.
+
+    ANSWER_TYPE RULES:
+    - Use matching user_data when possible.
+    - If user_data does not contain the answer, set "answer_type": "question".
+    - If the element only requires validation, set "answer_type": "true".
+
+    FINAL CHECK (MANDATORY):
+    Before returning the answer:
+    1. Re-read the JSON character by character.
+    2. Ensure it contains ONLY ASCII characters.
+    3. Ensure it can be parsed by json.loads().
+
+    Return the JSON and NOTHING ELSE.
 
 [specific_tag_element_search]
-text = Analyze the **WHOLE** html content of the page and identify the selectors related to this description {description}
- text = Wait until the **complete HTML source** has been provided before answering. Do NOT respond, infer, or guess until you receive the full HTML content.
- text = Selectors must be **generic and stable**. Prefer semantic attributes (role, aria-label, data-* attributes).
- text = The element cannot contain spaces. Always return the full class from the HTML, including modifiers like --link if present
- text = Avoid random or dynamic classes (like "xyz-123"). If no stable CSS selector exists, use XPath expressions that rely on structure and stable attributes.
- text = Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
- text = The text required is always visible. The element cannot be a xpath.
- text = return a json with the following structure {{'status': 'success', 'element': tag_element}}
- text = status is success or error, depending on if the operation fail
- text = element is the outer html of the tag element. The output need to be raw **JSON** only.
+text =
+    Analyze the **WHOLE** html content of the page and identify the selectors related to this description {description}
+    Wait until the **complete HTML source** has been provided before answering. Do NOT respond, infer, or guess until you receive the full HTML content.
+    Selectors must be **generic and stable**. Prefer semantic attributes (role, aria-label, data-* attributes).
+    The element cannot contain spaces. Always return the full class from the HTML, including modifiers like --link if present
+    Avoid random or dynamic classes (like "xyz-123"). If no stable CSS selector exists, use XPath expressions that rely on structure and stable attributes.
+    Do NOT invent, generalize, or guess selectors (for example do NOT use `h1`, `h2`, `h3`, `[aria-label='Company']` if they are not in the provided HTML).
+    The text required is always visible. The element cannot be a xpath.
+    return a json with the following structure {{'status': 'success', 'element': tag_element}}
+    status is success or error, depending on if the operation fail
+    element is the outer html of the tag element. The output need to be raw **JSON** only.
 
 [element_parse]
-text = Take this list of web element and determine which one fit the best to the description given below
- text = The description of the web element is {description}
- text = The answer must be ONLY a int (1) for the first element, (2) the second
+text =
+    Take this list of web element and determine which one fit the best to the description given below
+    The description of the web element is {description}
+    The answer must be ONLY a int (1) for the first element, (2) the second
 
 

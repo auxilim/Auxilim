@@ -22,26 +22,97 @@ class GenericConnector:
     async def set_up(self):
         await self.web_navigator.start()
 
-    @staticmethod
-    def is_valid_browser_use_output(output) -> bool:
-        if not isinstance(output, list):
-            return False
+    def extract_question_from_browser_use_history(self, history: dict):
+        """This method extracts the question from the browser use history"""
 
-        if not output:
-            return False
+        for step_key, step in history.items():
+            if not isinstance(step, dict):
+                continue
 
-        # Optionnel : vérifier qu'au moins un élément est exploitable
-        return any(
-            isinstance(step, dict) and step.get("element") is not None
-            for step in output
-        )
+            # On ne garde que les blocs correspondant à des questions
+            if step.get("answer_type") != "question":
+                continue
 
-    def execute_actions(self, action: dict) -> str:
+            # Texte de la question
+            question_text = step.get("description")
+            if not question_text:
+                continue  # impossible d'ajouter une question sans texte
+
+            # Type de question (checkbox, select, text_field, etc.)
+            qtype = step.get("type", "other")
+
+            # Propositions de réponse
+            # expected_values peut être:
+            # - "none"
+            # - "yes;no;maybe"
+            # - une chaîne libre
+            expected_values = step.get("expected_values", "none")
+            if expected_values is None:
+                expected_values = "none"
+
+            # Ajout de la question
+            self.json_registry.add_question(
+                text=question_text,
+                qtype=qtype,
+                answer_proposition=expected_values,
+                user_answer="none"
+            )
+
+    def execute_actions(self, action: dict):
         """This method will execute a web action (navigate, click, fill) of a job board"""
+        self.logger.debug("Start to process this action: " + str(action))
         if action["action"] == "click":
-            self.browser.click(action)
+            self.web_navigator.click(action)
         elif action["action"] == "fill":
-            self.browser.fill(action)
+            if action["type"] == "text_element":
+                # Checking first if the key exists in the user_info json
+                key = self.json_registry.get_user_info(action["answer_type"])
+                if key:
+                    self.logger.debug("The key {} exists in the user info data json.".format(key))
+                    self.web_navigator.fill_text(key, element_registry=action)
+                elif key == "question":
+                    # Retrieve the user answer
+                    user_answer = self.json_registry.find_question_by_text(action["text"])
+
+                    if user_answer == "none":
+                        self.logger.debug(
+                            "Missing answer for this question {}, it will be added to the question database if not exist.".format(
+                                question_text))
+                        # Adding the questions to the database
+                        question_key = self.json_registry.add_question(question_text, question_type, answer_proposition)
+
+                        # Adding the question id to the missing_question field of the job offer
+                        self.job_offer_db.add_offer_missing_questions(url, question_key)
+
+                        answer_missing = True
+                else:
+                    self.logger.debug("The key {} does not exist in the user info data json.".format(str(action["answer_type"])))
+                    self.logger.debug("This element will be set on error.")
+                    self.json_registry.set_status_registry()
+            elif action["type"] == "select":
+                key = self.json_registry.get_user_info(action["answer_type"])
+                if key:
+                    self.logger.debug("The key {} exists in the user info data json.".format(key))
+                    self.web_navigator.fill_select(key, element_registry=action)
+                else:
+                    self.logger.debug("The key {} does not exist in the user info data json.".format(str(action["answer_type"])))
+                    self.logger.debug("This element will be set on error.")
+                    self.json_registry.set_status_registry()
+            elif action["type"] == "checkbox":
+                key = self.json_registry.get_user_info(action["answer_type"])
+                if key:
+                    self.logger.debug("The key {} exists in the user info data json.".format(key))
+                    self.web_navigator.fill_checkbox(key, element_registry=action)
+                else:
+                    self.logger.debug(
+                        "The key {} does not exist in the user info data json.".format(str(action["answer_type"])))
+                    self.logger.debug("This element will be set on error.")
+                    self.json_registry.set_status_registry()
+        elif action["action"] == "upload":
+            self.web_navigator.upload_file()
+        else:
+            self.logger.error("Unknown action: " + str(action))
+
 
     async def get_info(self, url: str) -> dict[str]:
         # This method will go to page of the job offer and collect the important information
@@ -55,19 +126,6 @@ class GenericConnector:
         if self.json_registry.check_job_board_exists(job_board):
             # Go to the job offer url
             await self.web_navigator.go_to(url)
-
-            # Check first if the job offer is valid
-            if await self.detect_no_job_offer():
-                return {
-                    "url": url,
-                    "title": "unknown",
-                    "location": "unknown",
-                    "company": "unknown",
-                    "salary": "unknown",
-                    "description": "unknown",
-                    "contract": "unknown",
-                    "status" : "E"
-                }
 
             title_element = self.json_registry.get_element(job_board, "info", "job_offer_title")
             location_element = self.json_registry.get_element(job_board, "info", "job_offer_location")
@@ -120,15 +178,15 @@ class GenericConnector:
             print(bu_output)
 
             # Create the global json of the job board and add it to element_registry
-            if self.is_valid_browser_use_output(bu_output):
-                self.json_registry.add_job_board_registry(
-                    job_board=job_board,
-                    workflow="apply",
-                    data=bu_output
-                )
+            self.json_registry.add_job_board_registry(
+                job_board=job_board,
+                workflow="apply",
+                data=bu_output
+            )
+            self.logger.info(f"Job board {job_board} added to the apply registry")
 
-                self.logger.info(f"Job board {job_board} added to registry")
-            else:
-                self.logger.info(f"The output format of browser use was not recognized and the job board cannot be added.")
+            # The json comes with new question to ask the user
+
+
 
 

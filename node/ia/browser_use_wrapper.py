@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from re import search
 
 from browser_use import Agent, Browser
@@ -36,13 +37,22 @@ class BrowserUseWrapper:
             if history.is_successful():
                 self.logger.debug("The browser use history is successful: " + str(history.final_result()))
                 try:
-                    parsed = json.loads(history)
+                    # Supprime les espaces Unicode invisibles
+                    cleaned = re.sub(r'[\u00A0\u2000-\u200B\u202F\u205F\u3000]', ' ', history.final_result())
+
+                    # Parse the result
+                    parsed = json.loads(cleaned)
                     return parsed if isinstance(parsed, dict) else error_dict
-                except json.JSONDecodeError:
+                except (json.JSONDecodeError, TypeError):
                     return error_dict
             else:
                 self.logger.debug("The browser use history is unsuccessful: " + str(history.final_result()))
-                return json.loads(history.final_result())
+                # Supprime les espaces Unicode invisibles
+                cleaned = re.sub(r'[\u00A0\u2000-\u200B\u202F\u205F\u3000]', ' ', history.final_result())
+
+                # Parse the result
+                parsed = json.loads(cleaned)
+                return parsed if isinstance(parsed, dict) else error_dict
 
     async def run_login_task(self, element_registry: dict, browser: Browser):
         login_prompt = self.json_registry.get_prompt("login")
@@ -83,7 +93,7 @@ class BrowserUseWrapper:
         default_prompt = self.json_registry.get_prompt("default")
         final_task = (
             f"[TASK]: {task}\n"
-            f"[RULES] {default_prompt}.\n"
+            f"[RULES]: {default_prompt}.\n"
         )
 
         # Browser use Settings
@@ -91,9 +101,9 @@ class BrowserUseWrapper:
 
         # Create the agent and start it
         if resume_path:
-            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True, available_file_paths=[resume_path])
+            agent = Agent(task=task, llm=self.browser_use_model, browser=browser, verbose=True, available_file_paths=[resume_path])
         else:
-            agent = Agent(task=final_task, llm=self.browser_use_model, browser=browser, verbose=True)
+            agent = Agent(task=task, llm=self.browser_use_model, browser=browser, verbose=True)
 
         history = await agent.run()
         return self.format_browser_use_history(history)

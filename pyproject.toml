@@ -22,7 +22,7 @@ python-jobspy = "^1.1"
 markdownify = ">=1.2.0,<2.0.0"
 numpy = "==1.26.3"
 plyer = "*"
-browser-use = "==0.10.1"
+browser-use = "==0.11.2"
 tiktoken = "*"
 tldextract = "*"
 
