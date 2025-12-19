@@ -1,0 +1,80 @@
+Reste à faire
+
+Comprendre pourquoi lors de l'installation inno setup, la fenetre reste un temps et que l'exécutable node met du temps pour se lancer
+mettre en place un moyen de faire une vm de test
+Utiliser aussi un compte github: => obligé d'ajouter 2 remotes > ajouter dans un script + wiki
+Faire une fonction pour envoyer un ticket
+Créer un article de wiki sur la sauvegarde
+Vérifier que toutes les actions de heart_beat sont bien faites par le client => exemple des offres sans profils (puisque supprimé) puis archiver le projet heart_beat
+Il faut automatiser la création du dossier ia_data qui contient element_registry.json et prompt.txt
+
+
+A regler avec 1er release auxilim node
+Faire des mises à jour depuis github
+Les webwook pour les erreurs ne fonctionnent toujours pas.. => a tester
+Les lieux semblent tous inconnus
+
+Problème generic connector
+Faire un appel pour parser à l'ia pour parser correctement le json si besoin
+Savoir comment stocker l'intitulé des questions dans elements registry
+Changer set_status_registry pour qu'il incorpore le job board
+Ajouter un moyen de tester si l'élément existe => si il existe pas il pourrait y avoir une erreur
+Se démerder pour re lancer browser use, si on arrive à la fin des actions et qu'on peut toujours pas valider
+Comment gérer les autres documents demandés de type lettre de motivation
+
+Api
+Trouver un moyen d'améliorer la version des dépendances maeven
+
+
+client
+Créer des certificats pour le client windows
+Incorporer une politique de test à chaque commit
+Revoir les règles de l'exécution de l'exe depuis le client lors de la première connexion
+Trouver un moyen de choisir la langue
+Revoir les conditions ou le client start Auxilim => avec quel parametre > tester avec l'exe
+Ajouter la date de création + date de postulation des offres d'emploi
+Faire un module qui permet de choisir son modèle ia
+Ajouter la modification de l'intervale pour la tache automatisée
+
+
+Idée de long terme auxilim node
+Voir dans la bdd pourquoi il y a des locations qui foirent
+Faire une fonction plus robuste pour les checkbox => il se contente de cliquer
+Ajouter un module qui choppe le message de confirmation après l'envoi de candidature
+Ajouter la date de création + date de postulation à la bdd des job offers
+Pour les exe, il en faut un en console=False et un autre console=True pour pouvoir etre utilisable en ligne de commande
+Ajouter la date de création + date de postulation des offres d'emploi
+Faire que les locators puissent etre plusieurs à etre lancé?
+S'assurer que tous les elements registry ont moyen d'etre testé
+proposer une manière de tester les messages d'erreur par browser use (mdp oublié..)
+Ajouter la politique de test
+Régler la question de l'otp
+Est-ce possible d'associer un fichier element registry par job offer? au moins les sélecteurs seraient ok..
+Mise en place du modèle + changement de element registry par d'autres users
+Réfléchir à des checks pour chacun des éléments
+Produire le logiciel en plusieurs langues
+trouver un moyen que l'IA puisse trouver le main element
+Est-ce que ca vaut le coup d'essayer de tracker les actions faites en js à la suite d'un click de bouton par ex?
+trouver moyen de tester les types locator dans element registry json
+Est ce une bonne idée de convertir l'app en python en serveur api?
+Faire un vrai modèle de suivi des évolutions des elements registry (bdd?)
+Comprendre pourquoi on peut plus lancer la partie sur android
+utiliser skyvern en complément
+Résoudre le problème du check login. Soit on reste sur la page principale, et il est difficile de trouver un main element stable, soit on passe sur la page de l'offre d'emploi, et il faut supprimer la pop up..
+créer des checks pour chacun des boutons => amène de mettre error dans element_registry
+trouver un moyen d'intégrer les propositions des autres modèles sur element_registry
+Trouver un moyen pour les personnes qui se sont connectés avec google sur Indeed ou Linkedin
+Utiliser un parser de json pour prendre les infos utilisateurs
+Trouver un moyen d'accepter automatiquement les cookies => extensions chrome
+On dirait que certaines candidatures demandent une confirmation par mail => informer l'user
+
+Fichiers vérifiés pour logger.debug ou logger.info
+launcher
+
+Sélecteur trouvé manuellement
+
+
+test final
+Supprimer tous les éléments dans element_registry
+Faire un test grandeur réel avec une nouvelle installation dans une vm windows
+

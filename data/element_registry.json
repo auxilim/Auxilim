@@ -1,0 +1,329 @@
+{
+    "elements_registry": {
+        "example": {
+            "check1": {
+                "key": "name of the step. use english language. The key must not contain any space, use _ instead. Lowercase only",
+                "css_element": "a css element that allow to find the element in the html content. Example: ",
+                "status": "success",
+                "description": "A description of the element (username field, a button that send apply)",
+                "type": "This value can be either text (a text to scrape), button, checkbox, text_field, int_field, select, file, other",
+                "action": "type of action. There is the possibilities: 'navigate', 'click', 'fill', 'upload'",
+                "order": "if there is list of this element, give me the place of it. If the element is unique, it must be 0",
+                "css_main_element": "part of the html element where the css element is",
+                "expected_values": "text value in the button or in the text field. If None, set 'none'. If the element is a question with propositions, add them to the field separated by ;",
+                "answer_type": "The type of answer in the user info json used to answer the field. name, username, phone, question"
+            }
+        },
+        "linkedin": {
+            "login": {
+                "check1": {
+                    "key": "check1",
+                    "element": "a.global-nav__primary-link",
+                    "status": "success",
+                    "description": "Job button with with text 'Emplois'",
+                    "type": "other",
+                    "order": "3",
+                    "main_element": "header#global-nav"
+                },
+                "check2": {
+                    "key": "check2",
+                    "element": "svg#people-medium",
+                    "status": "success",
+                    "description": "Network button",
+                    "type": "other",
+                    "order": "2",
+                    "main_element": "header#global-nav"
+                },
+                "username_text_field": {
+                    "key": "username_text_field",
+                    "element": "input[name='session_key']",
+                    "status": "error",
+                    "description": "Input text for username",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div.card-layout"
+                },
+                "password_text_field": {
+                    "key": "password_text_field",
+                    "element": "input[name='session_password']",
+                    "status": "error",
+                    "description": "Input text for password",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div.card-layout"
+                },
+                "login_button": {
+                    "key": "login_button",
+                    "element": "button[aria-label='S’identifier'][type='submit']",
+                    "status": "success",
+                    "description": "Button to validate the credentials",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div.card-layout"
+                },
+                "otp_detection": {
+                    "key": "otp_detection",
+                    "element": "button[aria-label='S’identifier'][type='submit']",
+                    "status": "error",
+                    "description": "Title for otp step",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div.t-14.artdeco-card"
+                },
+                "otp_field": {
+                    "key": "otp_field",
+                    "element": "button[aria-label='S’identifier'][type='submit']",
+                    "status": "success",
+                    "description": "Input text for mail otp",
+                    "type": "locator",
+                    "order": "0"
+                },
+                "otp_confirmation_button": {
+                    "key": "otp_confirmation_button",
+                    "element": "button[aria-label='S’identifier'][type='submit']",
+                    "status": "error",
+                    "description": "Button for validate the otp",
+                    "type": "locator",
+                    "order": "0"
+                }
+            },
+            "search": {
+                "job_offer_grid": {
+                    "key": "job_offer_grid",
+                    "element": "div.jobs-search-results-list__title-heading.truncate.jobs-search-results-list__text",
+                    "status": "success",
+                    "description": "Find all job cards container in the job search results list, each containing a job title (a tag with aria-label or job name), the company name, and location information.",
+                    "type": "locator",
+                    "order": "0"
+                },
+                "job_offer_id": {
+                    "key": "job_offer_id",
+                    "element": "a.job-card-list__title--link@href",
+                    "status": "success",
+                    "description": "href of the job offer ",
+                    "type": "attribute",
+                    "order": "0"
+                },
+                "search_title": {
+                    "key": "search_title",
+                    "element": "a.job-card-list__title--link > span > strong",
+                    "status": "success",
+                    "description": "Title of the job offer ",
+                    "type": "locator",
+                    "order": "0"
+                },
+                "search_location": {
+                    "key": "search_location",
+                    "element": "ul.job-card-container__metadata-wrapper > li > span",
+                    "status": "success",
+                    "description": "Location of the job offer ",
+                    "type": "locator",
+                    "order": "0"
+                },
+                "no_offer_found": {
+                    "key": "no_offer_found",
+                    "element": "div.artdeco-entity-lockup__subtitle > span",
+                    "status": "success",
+                    "description": "Message that say the research returned no job offer found",
+                    "type": "locator",
+                    "order": "2"
+                }
+            },
+            "info": {
+                "job_offer_title": {
+                    "key": "job_offer_title",
+                    "element": "div.t-24.job-details-jobs-unified-top-card__job-title",
+                    "status": "error",
+                    "description": "Find the job title of the page. Find the main job title — typically a heading (h1/h2/h3) or a large/bold text at the top of the job card. Ignore buttons, menus and links. Do not return any <button> element.",
+                    "type": "text",
+                    "main_element": "div.t-14.artdeco-card",
+                    "order": "0"
+                },
+                "job_offer_location": {
+                    "key": "job_offer_location",
+                    "element": "span.tvm__text.tvm__text--low-emphasis",
+                    "status": "error",
+                    "description": "Location of the job offer. The location must be valid.",
+                    "type": "text",
+                    "main_element": "div.t-14.artdeco-card",
+                    "order": "1"
+                },
+                "job_offer_company": {
+                    "key": "job_offer_company",
+                    "element": "div.t-14.artdeco-card",
+                    "status": "error",
+                    "description": "Company of the job offer ",
+                    "type": "text",
+                    "main_element": "div.t-14.artdeco-card",
+                    "order": "0"
+                },
+                "job_offer_salary": {
+                    "key": "job_offer_salary",
+                    "element": "button.artdeco-button.artdeco-button--secondary.artdeco-button--muted",
+                    "status": "error",
+                    "description": "Salary of the job offer",
+                    "type": "text",
+                    "main_element": "div.t-14.artdeco-card",
+                    "order": "4"
+                },
+                "job_offer_contract": {
+                    "key": "job_offer_contract",
+                    "element": "button.artdeco-button.artdeco-button--secondary.artdeco-button--muted",
+                    "status": "error",
+                    "description": "Type of contract of the job offer.",
+                    "type": "text",
+                    "main_element": "div.t-14.artdeco-card",
+                    "order": "5"
+                },
+                "job_offer_description": {
+                    "key": "job_offer_description",
+                    "element": "div.jobs-description__content.jobs-description-content.jobs-description__content--condensed",
+                    "status": "success",
+                    "description": "Company of the job offer ",
+                    "type": "text",
+                    "main_element": "article.jobs-description__container.jobs-description__container--condensed",
+                    "order": "9"
+                },
+                "apply_button": {
+                    "key": "apply_button",
+                    "element": "button#jobs-apply-button-id",
+                    "order": "1",
+                    "status": "error",
+                    "description": "The apply button in the job card section who is clickable to start the appliance process. Exclude duplicates that are hidden or disabled.",
+                    "type": "button",
+                    "main_element": "div.t-14.artdeco-card"
+                },
+                "expired_message": {
+                    "key": "expired_message",
+                    "element": "button._2a1eba9e.d2f129a4._428ca00f.d19f3854.b8ea6c59._0cda6989._6a4c2cd8._1023955f.debe4daf.b8731a46.e1b1e1d1._66138b27._77a8083d",
+                    "order": "0",
+                    "status": "success",
+                    "description": "A message that say that the current job offer is expired. Le texte est 'Les candidatures ne sont plus acceptées'",
+                    "type": "text",
+                    "main_element": "div[class=\"ph5\"]"
+                }
+            },
+            "apply": {
+                "text_question": {
+                    "key": "text_question",
+                    "element": {
+                        "text": "label",
+                        "answer_field": "input"
+                    },
+                    "status": "success",
+                    "description": "A text question",
+                    "type": "input_text",
+                    "order": "0"
+                },
+                "button_question": {
+                    "key": "button_question",
+                    "element": {
+                        "text": "legend",
+                        "answer_field": "div"
+                    },
+                    "status": "success",
+                    "description": "A radio button question",
+                    "type": "locator",
+                    "order": "0"
+                },
+                "select_question": {
+                    "key": "select_question",
+                    "element": {
+                        "text": "label",
+                        "answer_field": "select"
+                    },
+                    "status": "success",
+                    "description": "A select question with a dropdown answer proposition",
+                    "type": "select",
+                    "order": "0"
+                },
+                "email_field": {
+                    "key": "email_field",
+                    "element": "select@nth(1)",
+                    "status": "error",
+                    "description": "A text field to insert the user mail. The type element is select.",
+                    "type": "select",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "country_dropdown": {
+                    "key": "country_dropdown",
+                    "element": "select@nth(2)",
+                    "status": "error",
+                    "description": "A dropdown to select to user country",
+                    "type": "select",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "phone_input": {
+                    "key": "phone_input",
+                    "element": "input#single-line-text-form-component-formElement-urn-li-jobs-applyformcommon-easyApplyFormElement-4340410911-16847204825-phoneNumber-nationalNumber",
+                    "status": "success",
+                    "description": "A text input to insert the user phone number with a pre-filled phone number in it",
+                    "type": "input_text",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "next_button": {
+                    "key": "next_button",
+                    "element": "button.artdeco-button.artdeco-button--2.artdeco-button--primary.ember-view",
+                    "status": "error",
+                    "description": "A button to validate the current step",
+                    "type": "button",
+                    "order": "1"
+                },
+                "resume_upload": {
+                    "key": "resume_upload",
+                    "element": "input[id=\"jobs-document-upload-file-input-upload-resume-urn:li:fsu_jobApplicationFileUploadFormElement:urn:li:jobs_applyformcommon_easyApplyFormElement:(4340410911,16847204809,document)\"]",
+                    "status": "success",
+                    "description": "An input button to upload the user resume",
+                    "type": "attribute",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "resume_list": {
+                    "key": "resume_list",
+                    "element": "div.ui-attachment.jobs-document-upload-redesign-card__container.jobs-document-upload-redesign-card__container--cursor-pointer.jobs-document-upload-redesign-card__container--selected.ui-attachment--generic",
+                    "status": "error",
+                    "description": "A list of user resume to select",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "questions_list": {
+                    "key": "questions_list",
+                    "element": "div.fb-dash-form-element[class*=\"mt\"]",
+                    "status": "error",
+                    "description": "Find the last div container element that includes the text \"Questions supplémentaires\" and all the question blocks with their answer fields inside it. It should include both the question texts (labels or legends) and their corresponding input or radio buttons.",
+                    "type": "locator",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "step_title": {
+                    "key": "step_title",
+                    "element": "h3.t-16.t-bold",
+                    "status": "success",
+                    "description": "Find the title h1 element that contains exactly one of the following values: 'Coordonnées', 'CV' 'Resume', 'Questions supplémentaires', 'Additional Questions', or 'Vérifiez votre candidature'. The element cannot have no text, in worst case scenario choose a tag element with text.",
+                    "type": "text",
+                    "order": "0",
+                    "main_element": "div[class=\"ph5\"]"
+                },
+                "follow_company_checkbox": {
+                    "key": "follow_company_checkbox",
+                    "element": "input#follow-company-checkbox",
+                    "status": "success",
+                    "description": "Checkbox **input tag element** that follow or not the company on Linkedin. Not a button. Contains the name of the company, and the expression 'suivez'",
+                    "type": "checkbox",
+                    "order": "Neither of the elements in the provided list is a checkbox input tag element related to following or not a company on LinkedIn, containing the company name and the expression 'suivez'. The elements shown are mostly divs, selects, inputs for email, phone, file upload, and radio buttons, but no checkbox input with the described characteristics.\n\nTherefore, the answer is neither 1 nor 2. Since the instruction is to answer only 1 or 2, and none fit, the best answer is to provide no number or indicate none fit. But as per instruction, answer must be only an int 1 or 2.\n\nGiven that, the answer is 2 (the second element) as a default, but it does not fit the description. However, since no element fits, the correct answer is no match.\n\nBut the instruction is strict: answer must be ONLY an int (1) or (2).\n\nHence, the answer is 2.",
+                    "main_element": "footer[role=\"presentation\"]"
+                }
+            }
+        },
+        "taleez": {
+            "apply": {
+                "success": false,
+                "element": null
+            }
+        }
+    }
+}
