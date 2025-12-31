@@ -1,0 +1,19 @@
+{
+    "sqltools.connections": [
+        {
+            "mysqlOptions": {
+                "authProtocol": "default",
+                "enableSsl": "Disabled"
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "auxilim.fr",
+            "port": 3306,
+            "driver": "MariaDB",
+            "name": "Auxilim Production",
+            "group": "Auxilim",
+            "database": "auxilim_production",
+            "username": "pmouget"
+        }
+    ]
+}

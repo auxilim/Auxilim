@@ -187,8 +187,8 @@ class JsonRegistry:
     def get_global_user_info_job_board_identification(self):
         return self.user_info_data.get("elements_registry").get("job_board_identification", {})
 
-    def get_user_info_job_board_identification(self, job_board: str, key: str) -> Optional[str]:
-        return self.user_info_data.get("elements_registry").get("job_board_identification", {}).get(job_board).get(key, {})
+    def get_user_info_job_board_identification(self, job_board: str) -> Optional[str]:
+        return self.user_info_data.get("elements_registry").get("job_board_identification", {}).get(job_board, {})
 
     def set_user_info_job_board_identification(self, job_board: str, key: str, value: str):
         self.user_info_data["user_info"]["job_board_identification"][job_board][key] = value
@@ -313,7 +313,6 @@ class JsonRegistry:
         default_data = {
             "node_config": {
                 "id": 0,
-                "version": "0",
                 "headless": True,
                 "model_management": "none"
             }

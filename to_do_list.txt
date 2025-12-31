@@ -1,18 +1,19 @@
 Reste à faire
 
-Comprendre pourquoi lors de l'installation inno setup, la fenetre reste un temps et que l'exécutable node met du temps pour se lancer
 mettre en place un moyen de faire une vm de test
 Utiliser aussi un compte github: => obligé d'ajouter 2 remotes > ajouter dans un script + wiki
 Faire une fonction pour envoyer un ticket
-Créer un article de wiki sur la sauvegarde
-Vérifier que toutes les actions de heart_beat sont bien faites par le client => exemple des offres sans profils (puisque supprimé) puis archiver le projet heart_beat
-Il faut automatiser la création du dossier ia_data qui contient element_registry.json et prompt.txt
+Faire des sauvegardes avec des fichiers sql en plein text
 
 
 A regler avec 1er release auxilim node
 Faire des mises à jour depuis github
 Les webwook pour les erreurs ne fonctionnent toujours pas.. => a tester
 Les lieux semblent tous inconnus
+Verifier que les apply fonctionnent sur linkedin après modif 
+Vérifier que la transition se fait normalement entre une job offer Linkedin puis other
+Trouver un moyen de synchro des offres d'emploi qui ont besoin d'IA => faire des alertes sur discord?
+Changer ElementNotFoundError pour qu'il prennent l'url
 
 Problème generic connector
 Faire un appel pour parser à l'ia pour parser correctement le json si besoin
@@ -21,9 +22,13 @@ Changer set_status_registry pour qu'il incorpore le job board
 Ajouter un moyen de tester si l'élément existe => si il existe pas il pourrait y avoir une erreur
 Se démerder pour re lancer browser use, si on arrive à la fin des actions et qu'on peut toujours pas valider
 Comment gérer les autres documents demandés de type lettre de motivation
+Finir la partie login
+Régler le pb de job_board = get_domain_root(url) pour qu'il soit accessible partout
+Comprendre comment dire à l'ia de faire le login => quelle données utilisées?
 
 Api
 Trouver un moyen d'améliorer la version des dépendances maeven
+Changer le path pour ia_data => doit etre dans server_config
 
 
 client
@@ -35,21 +40,18 @@ Revoir les conditions ou le client start Auxilim => avec quel parametre > tester
 Ajouter la date de création + date de postulation des offres d'emploi
 Faire un module qui permet de choisir son modèle ia
 Ajouter la modification de l'intervale pour la tache automatisée
-
+Mettre une case qui permet à l'utilisateur de dire si il accepte qu'on crée des comptes pour lui
+Pour les comptes qui ont besoin d'une validation par mail, trouver un moyen de le faire pour le user => Les mettres en waiting puis laisser l'user confirmer quand c'est ok
+Faire une option dans la création de compte pour utiliser le CV dans la création de compte pour extraire les principaux points => ResumeParser
 
 Idée de long terme auxilim node
-Voir dans la bdd pourquoi il y a des locations qui foirent
 Faire une fonction plus robuste pour les checkbox => il se contente de cliquer
 Ajouter un module qui choppe le message de confirmation après l'envoi de candidature
-Ajouter la date de création + date de postulation à la bdd des job offers
-Pour les exe, il en faut un en console=False et un autre console=True pour pouvoir etre utilisable en ligne de commande
-Ajouter la date de création + date de postulation des offres d'emploi
 Faire que les locators puissent etre plusieurs à etre lancé?
 S'assurer que tous les elements registry ont moyen d'etre testé
 proposer une manière de tester les messages d'erreur par browser use (mdp oublié..)
 Ajouter la politique de test
 Régler la question de l'otp
-Est-ce possible d'associer un fichier element registry par job offer? au moins les sélecteurs seraient ok..
 Mise en place du modèle + changement de element registry par d'autres users
 Réfléchir à des checks pour chacun des éléments
 Produire le logiciel en plusieurs langues
@@ -64,14 +66,26 @@ Résoudre le problème du check login. Soit on reste sur la page principale, et 
 créer des checks pour chacun des boutons => amène de mettre error dans element_registry
 trouver un moyen d'intégrer les propositions des autres modèles sur element_registry
 Trouver un moyen pour les personnes qui se sont connectés avec google sur Indeed ou Linkedin
-Utiliser un parser de json pour prendre les infos utilisateurs
+Utiliser un parser de CV pour prendre les infos utilisateurs directement 
 Trouver un moyen d'accepter automatiquement les cookies => extensions chrome
 On dirait que certaines candidatures demandent une confirmation par mail => informer l'user
+Est-ce qu'on a vraiment besoin de default prompt?
 
 Fichiers vérifiés pour logger.debug ou logger.info
 launcher
 
 Sélecteur trouvé manuellement
+
+
+Structure du json (obligatoire)
+Register
+connexion + OTP 
+Check login pour savoir si l'utilisateur est déja connecté
+champ pour savoir si un compte est nécessaire
+champ pour savoir si 
+Message d'erreur connu
+Bouton de lancement de l'opération => doit servir à savoir si l'offre est toujours valable
+Message de confirmation
 
 
 test final

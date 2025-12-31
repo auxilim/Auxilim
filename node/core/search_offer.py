@@ -71,6 +71,7 @@ class SearchOffer:
                 job["job_board"] = job_board
                 job["status"] = "O"
                 job["search_profile_id"] = search_profile.get("id")
+                job["created_date"] = datetime.now("%Y-%m-%d")
                 self.job_offer_db.add_offer(job)
                 job_offer_count = job_offer_count + 1
                 """if self.json_registry.get_user_info("status") != "local":

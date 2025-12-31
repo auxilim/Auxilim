@@ -22,6 +22,7 @@ from node.ia.ai_model_management import AiModelManagement
 from node.ia.ai_web_analyzer import AIWebAnalyzer
 from node.ia.browser_use_wrapper import BrowserUseWrapper
 from node.tools.json_registry import JsonRegistry
+from node.tools.resume_parser import ResumeParser
 from node.tools.tools import define_current_format
 
 
@@ -169,7 +170,7 @@ class Launcher:
 
             # define the format (command line or graphical client) by the extension of the file
             cls.file_format = define_current_format()
-            cls.file_format = "exe" # debug only
+            #cls.file_format = "exe" # debug only
 
             # Send a signal to the server that this node is ok
             cls.auxilim_api.daily_server_check(cls.json_registry.get_node_config('id'), cls.json_registry.get_user_info('id'))
@@ -291,6 +292,12 @@ class Launcher:
 
         cls.logger.debug("End of execution.")
         sys.exit(0)
+
+    @classmethod
+    def resume_parser_management(cls, resume_path: str) -> dict:
+        # This method will start the resume parser to get the main information from the profile
+        scanner = ResumeParser()
+        return scanner.scan(resume_path)
 
     @classmethod
     def search_profile_management_command_line(cls):
@@ -564,6 +571,9 @@ class Launcher:
 
         elif sys.argv[1] == 'search_profile':
             return cls.search_profile_management_command_line()
+        
+        elif sys.argv[1] == 'resume_parser':
+            return cls.resume_parser_management(sys.argv[2])
 
         else:
             print("Commande inconnue.")

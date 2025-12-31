@@ -1,7 +1,44 @@
 {
     "elements_registry": {
         "example": {
-            "check1": {
+            "account_required": true,
+            "login": {
+                "key": "name of the step. use english language. The key must not contain any space, use _ instead. Lowercase only",
+                "css_element": "a css element that allow to find the element in the html content. Example: ",
+                "status": "success",
+                "description": "A description of the element (username field, a button that send apply)",
+                "type": "This value can be either text (a text to scrape), button, checkbox, text_field, int_field, select, file, other",
+                "action": "type of action. There is the possibilities: 'navigate', 'click', 'fill', 'upload'",
+                "order": "if there is list of this element, give me the place of it. If the element is unique, it must be 0",
+                "css_main_element": "part of the html element where the css element is",
+                "expected_values": "text value in the button or in the text field. If None, set 'none'. If the element is a question with propositions, add them to the field separated by ;",
+                "answer_type": "The type of answer in the user info json used to answer the field. name, username, phone, question"
+            },
+            "register": {
+                "key": "name of the step. use english language. The key must not contain any space, use _ instead. Lowercase only",
+                "css_element": "a css element that allow to find the element in the html content. Example: ",
+                "status": "success",
+                "description": "A description of the element (username field, a button that send apply)",
+                "type": "This value can be either text (a text to scrape), button, checkbox, text_field, int_field, select, file, other",
+                "action": "type of action. There is the possibilities: 'navigate', 'click', 'fill', 'upload'",
+                "order": "if there is list of this element, give me the place of it. If the element is unique, it must be 0",
+                "css_main_element": "part of the html element where the css element is",
+                "expected_values": "text value in the button or in the text field. If None, set 'none'. If the element is a question with propositions, add them to the field separated by ;",
+                "answer_type": "The type of answer in the user info json used to answer the field. name, username, phone, question"
+            },
+            "check_login": {
+                "key": "name of the step. use english language. The key must not contain any space, use _ instead. Lowercase only",
+                "css_element": "a css element that allow to find the element in the html content. Example: ",
+                "status": "success",
+                "description": "A description of the element (username field, a button that send apply)",
+                "type": "This value can be either text (a text to scrape), button, checkbox, text_field, int_field, select, file, other",
+                "action": "type of action. There is the possibilities: 'navigate', 'click', 'fill', 'upload'",
+                "order": "if there is list of this element, give me the place of it. If the element is unique, it must be 0",
+                "css_main_element": "part of the html element where the css element is",
+                "expected_values": "text value in the button or in the text field. If None, set 'none'. If the element is a question with propositions, add them to the field separated by ;",
+                "answer_type": "The type of answer in the user info json used to answer the field. name, username, phone, question"
+            },
+            "action1": {
                 "key": "name of the step. use english language. The key must not contain any space, use _ instead. Lowercase only",
                 "css_element": "a css element that allow to find the element in the html content. Example: ",
                 "status": "success",

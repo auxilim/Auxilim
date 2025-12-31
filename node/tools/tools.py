@@ -10,6 +10,8 @@ from pathlib import Path
 import tldextract
 from bs4 import BeautifulSoup
 from typing import Tuple, Optional, Any, List
+import secrets
+import string
 
 
 def zipdir(path, ziph):
@@ -32,6 +34,31 @@ def get_md5(path):
         return "Erreur: Fichier introuvable"
     except Exception as e:
         return f"Erreur: {e}"
+
+
+def generate_strong_password(length: int = 16) -> str:
+    if length < 3:
+        raise ValueError("La longueur du mot de passe doit être >= 3")
+
+    lowercase = string.ascii_lowercase
+    uppercase = string.ascii_uppercase
+    digits = string.digits
+
+    # Garantir au moins un caractère de chaque type
+    password_chars = [
+        secrets.choice(lowercase),
+        secrets.choice(uppercase),
+        secrets.choice(digits),
+    ]
+
+    # Compléter le reste du mot de passe
+    all_chars = lowercase + uppercase + digits
+    password_chars += [secrets.choice(all_chars) for _ in range(length - 3)]
+
+    # Mélanger pour éviter un ordre prévisible
+    secrets.SystemRandom().shuffle(password_chars)
+
+    return "".join(password_chars)
 
 
 def define_current_format() -> str:

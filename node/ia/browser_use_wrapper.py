@@ -76,6 +76,18 @@ class BrowserUseWrapper:
         task = info_prompt.format(json=element_registry)
         return await self.run_task(task, browser)
 
+    async def run_finish_apply_task(self, element_registry: dict, url: str, resume_path: str, browser: Browser):
+        apply_prompt = self.json_registry.get_prompt("apply")
+        resume_path = os.path.join(os.getcwd(), "resume", resume_path)
+        finish_apply_prompt = self.json_registry.get_prompt("finish_apply")
+        task = finish_apply_prompt.format(apply_prompt=
+            apply_prompt.format(
+            json=element_registry,
+            apply_url=url,
+            resume_path=resume_path,
+            user_data=self.json_registry.get_global_user_info()))
+        return await self.run_task(task, browser)
+
     async def run_apply_task(self, element_registry: dict, url: str, resume_path: str, browser: Browser):
         apply_prompt = self.json_registry.get_prompt("apply")
         resume_path = os.path.join(os.getcwd(), "resume", resume_path)

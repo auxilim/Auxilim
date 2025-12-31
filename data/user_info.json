@@ -1,0 +1,22 @@
+{
+    "user_info": {
+        "id": "0",
+        "name": "",
+        "lastname": "",
+        "mail": "",
+        "phone_number": "",
+        "city": "",
+        "country": "",
+        "last_log_upload": "0",
+        "role": "admin",
+        "node_execution": "none",
+        "scheduled_task": {
+            "enabled": "n",
+            "interval": "30",
+            "execution_mode": "exe"
+        },
+        "account_creation": true,
+        "job_board_identification": {},
+        "search_profile": {}
+    }
+}

@@ -1,0 +1,8 @@
+{
+    "node_config": {
+        "id": 14,
+        "version": "0",
+        "headless": true,
+        "model_management": "none"
+    }
+}

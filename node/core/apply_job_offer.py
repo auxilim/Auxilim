@@ -1,3 +1,4 @@
+import datetime
 import os.path
 import traceback
 from typing import Any
@@ -26,31 +27,29 @@ class ApplyJobOffer:
         self.default_resume_folder = os.path.join(os.getcwd(), 'resume')
         self.stop_thread = None
 
-    def resume_management(self):
-        # This function will make sure the resume of the user is stored in local
-        if not os.path.isdir(self.default_resume_folder):
-            os.mkdir(self.default_resume_folder)
-
     def get_search_offer_to_apply(self, node_id: str) -> list[dict[str, Any]]:
-        # This method will return the offers to apply, either from the job offer database or from the api server
+        """This method will return the offers to apply, either from the job offer database or from the api server"""
         if self.json_registry.get_user_info("status") == "local":
             return self.job_offer_db.get_open_offers()
         else:
             return self.auxilim_api.get_search_offer_to_apply(node_id)
 
     def define_job_board_identification_status(self, job_board_provider):
-        # This function will check if the user has the right condition to start apply job offers
+        """
+        This function will check if the user has the right condition to start apply job offers
+        In the case of an otp is waiting, the account might be blocked if there is too much connexion tries
         # Normal => The user can apply job offers
         # login => The login must be done directly
         # impossible => impossible to apply or login or the user is blocked by otp status
+        """
         user_identification = self.json_registry.get_user_info("job_board_identification")
         if job_board_provider == 'linkedin':
             if user_identification.get('linkedin').get('login') == "none" or user_identification.get('linkedin').get('password') == "none":
-                self.logger.debug("There is no indeed credentials for this user, unable to apply search offers")
+                self.logger.info("There is no indeed credentials available, unable to apply search offers")
                 return "impossible"
         elif job_board_provider == 'indeed':
             if user_identification.get('indeed').get('login') == "none" or user_identification.get('indeed').get('password') == "none":
-                self.logger.debug("There is no indeed credentials for this user, unable to apply search offers")
+                self.logger.info("There is no indeed credentials available, unable to apply search offers")
                 return "impossible"
         else:
             # This happens when the appliance url is generic
@@ -69,11 +68,13 @@ class ApplyJobOffer:
             return "impossible"
 
     def handle_apply_output(self, appliance_process_output: str, job_offer: dict) -> bool:
-        # This function will handle the output and update everything to need to be done
-        # It need to know if the other job offer need to be applied
+        """
+        This function will handle the output of the appliance process and update everything to need to be done
+        It need to know if the other job offer need to be applied
+        """
         self.logger.debug('appliance_process_output: {}'.format(appliance_process_output))
         if "expired" in appliance_process_output:
-            self.logger.info("The job status will be set to I")
+            self.logger.info("The job offer is expired")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'I')
             keep_going = True
         elif "external" in appliance_process_output:
@@ -91,6 +92,7 @@ class ApplyJobOffer:
         elif "Succès du processus d'envoi de candidature" in appliance_process_output:
             self.logger.info("The job status will be set to S")
             self.job_offer_db.update_offer_status(job_offer.get('id'), 'S')
+            self.job_offer_db.update_offer_appliance_date(job_offer.get('id'), datetime.now("%Y-%m-%d"))
             self.json_registry.set_user_info_job_board_identification(job_offer.get('job_board'), 'status', 'S')
             keep_going = True
         elif "L'utilisateur n'est pas identifié" in appliance_process_output:

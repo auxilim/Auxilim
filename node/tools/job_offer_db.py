@@ -122,6 +122,11 @@ class JobOfferDB:
         query = "UPDATE job_offer SET missing_question = ? WHERE id = ?"
         self.conn.execute(query, (question_key, offer_id))
         self.conn.commit()
+    
+    def update_offer_appliance_date(self, offer_id: str, appliance_date: str|None):
+        query = "UPDATE job_offer SET appliance_date = ? WHERE id = ?"
+        self.conn.execute(query, (appliance_date, offer_id))
+        self.conn.commit()
 
     def get_offer_missing_questions(self, offer_id: str) -> str|None:
         cursor = self.conn.execute("SELECT missing_question FROM job_offer WHERE id = ?", (offer_id,))

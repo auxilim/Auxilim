@@ -63,6 +63,8 @@ text =
     Once a field has been successfully filled, it MUST NOT be filled again.
     Before filling any field, always check whether it has already been filled.
     If the current value of the field matches the expected value, skip it.
+    If an account is required to consult or fill the appliance, create an account and login to it. 
+    Keep the step required because it will be necessary in the output
 
     4. Send the apply
     If the appliance process requires to click on a button, consider it as a step and add it to the final output
@@ -81,6 +83,11 @@ text =
     Example: For a text field [aria-label='Company'], the params 'name' is used, set "answer_type": "name"
     If The field require an answer that is not in the user_data json, set question
     If the element require only to validate, set "answer_type": "true"
+    If a login or register step has been required, set account_required to true, otherwise set account_required to false. This value must appear in the output
+    If a login or register step has been required, create 3 json, that can contain each multiples steps for login, register and check_login as described in the json given in example
+    The login part contains every information required to login, the url to go, the field fo fill and buttons to click
+    The register part contains every information required to create a new account, the url to go, the field fo fill and buttons to click
+    The check_login is only and step, and it's a web element (image, button or text) that is only present when connected to an account.  
 
     6. Format of the output
     CRITICAL JSON CONSTRAINTS (MANDATORY):
@@ -118,6 +125,12 @@ text =
     3. Ensure it can be parsed by json.loads().
 
     Return the JSON and NOTHING ELSE.
+
+[finish_apply]
+text = 
+    The goal of the operation is to finish a job offer that has been previously started. Use the prompt given here to finish it {apply_prompt}
+    Ignore the url part, start exactly where you are
+    Collect the errors on the screen if there is any to help you finish the apply
 
 [specific_tag_element_search]
 text =
